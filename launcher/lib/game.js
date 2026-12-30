@@ -268,9 +268,9 @@ function applyFpsPreset(dir, preset = 'balanced') {
   }
 }
 
-async function launch(profile, s, emit, onLine, opts = {}) {
+async function launch(profile, s, emit, onLine) {
   emit({ text: 'Logowanie…' });
-  const authorization = await require('./auth').getLaunchAuth(opts.account || null);
+  const authorization = await require('./auth').getLaunchAuth();
 
   const mc = await resolveMc(profile.mc);
   emit({ text: 'Sprawdzanie wersji ' + mc + '…' });
@@ -312,6 +312,8 @@ async function launch(profile, s, emit, onLine, opts = {}) {
     if (withVoid) pack.push(sky);
     // Fast IP Ping: bez wolnego sprawdzania nazwy serwera po IP – wejście na serwer i lista serwerów szybciej o 1–5 s
     if ((withVoid || profile.optimize) && !pack.includes('fast-ip-ping')) pack.push('fast-ip-ping');
+    // Kilka gier naraz: w kolejnej grze zmieniasz konto bez restartu (też konto non-premium na serwery offline)
+    if (s.multiGame && (withVoid || profile.optimize) && !pack.includes('in-game-account-switcher')) pack.push('in-game-account-switcher');
     // Mody z przełączników w Opcjach: Replay = ReplayMod, HUD w 60 klatkach = Exordium. Wyłączenie je usuwa.
     // OuyCgP8t = ItemPhysic Lite (przedmioty leżą płasko na ziemi)
     const OPTIONAL = { replaymod: !!s.replay, exordium: !!s.hud60, OuyCgP8t: s.itemPhysics !== false };

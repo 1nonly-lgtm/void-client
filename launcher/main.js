@@ -167,8 +167,6 @@ ipcMain.on('win:close', () => { if (settings.get().quickStart && win) win.close(
 ipcMain.handle('versions:list', () => lazy('game').listVersions());
 
 ipcMain.handle('auth:login', async () => { const a = await lazy('auth').login(); lazy('friends').reset(); setTimeout(friendsTick, 500); return a; });
-ipcMain.handle('auth:loginAlt', () => lazy('auth').loginAlt());
-ipcMain.handle('auth:removeAlt', (_, uuid) => { lazy('auth').removeAlt(String(uuid || '')); return settings.publicView(); });
 ipcMain.handle('auth:logout', () => { lazy('auth').logout(); lazy('friends').reset(); setTimeout(friendsTick, 100); });
 ipcMain.handle('skin:get', () => {
   const acc = settings.get().account;
@@ -232,7 +230,6 @@ ipcMain.handle('modrinth:remove', (_, { projectId, profileId }) => lazy('modrint
 ipcMain.handle('game:launch', async (_, arg) => {
   const s = settings.get();
   const profileId = typeof arg === 'string' ? arg : arg && arg.profileId;
-  const account = arg && typeof arg === 'object' && typeof arg.account === 'string' ? arg.account : null;
   if (games.size && !s.multiGame) throw new Error('Gra już działa. Kilka gier naraz włączysz w Opcjach.');
   if (games.size >= 4) throw new Error('Naraz mogą działać maksymalnie 4 gry');
   const profile = profileById(profileId);
@@ -265,7 +262,7 @@ ipcMain.handle('game:launch', async (_, arg) => {
     os.setPriority(proc.pid, os.constants.priority.PRIORITY_ABOVE_NORMAL);
   } catch { /* brak uprawnień – gra działa normalnie */ }
 
-  Object.assign(g, { proc, mc, since: Date.now(), account: account || (s.account && s.account.uuid) || null });
+  Object.assign(g, { proc, mc, since: Date.now() });
   const gid = ++gameSeq;
   games.set(gid, g);
   running = g;

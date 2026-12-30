@@ -260,53 +260,13 @@ window.api.onProgress(d => {
 let gameCount = 0;
 
 function renderAlts() {
-  const alts = Array.isArray(S.alts) ? S.alts : [];
-  $('altOpt').classList.toggle('off', !S.multiGame);
-  $('altRow').classList.toggle('hidden', !alts.length);
-  $('altInfo').textContent = alts.length ? `${alts.length} ${alts.length === 1 ? 'konto' : 'konta'} do kolejnych gier` : 'Na tym samym koncie serwer wyrzuci pierwszą grę';
-  const list = $('altList');
-  list.replaceChildren();
-  for (const a of alts) {
-    const chip = document.createElement('span');
-    chip.append(a.name);
-    const x = document.createElement('button');
-    x.type = 'button';
-    x.textContent = '×';
-    x.setAttribute('aria-label', 'Usuń konto ' + a.name);
-    x.onclick = async () => { Object.assign(S, await window.api.removeAlt(a.uuid)); renderAlts(); };
-    chip.append(x);
-    list.append(chip);
-  }
-  // wybór konta przy „Kolejna gra”
-  const sel = $('moreAcc');
-  const prev = sel.value;
-  sel.replaceChildren();
-  for (const a of [S.account, ...alts].filter(Boolean)) {
-    const o = document.createElement('option');
-    o.value = a.uuid;
-    o.textContent = a.name + (S.account && a.uuid === S.account.uuid ? ' (główne)' : '');
-    sel.append(o);
-  }
-  if (alts.length && ![...sel.options].some(o => o.value === prev)) sel.value = alts[0].uuid;
-  else if (prev) sel.value = prev;
   $('moreBox').classList.toggle('hidden', !S.multiGame);
 }
 
-$('altAdd').onclick = async () => {
-  try {
-    const a = await window.api.loginAlt();
-    S = await window.api.getSettings();
-    renderAlts();
-    toast('Dodano konto: ' + a.name, 'ok');
-  } catch (e) { toast(e.message, 'err'); }
-};
-
 $('moreBtn').onclick = async () => {
-  const acc = $('moreAcc').value;
-  const same = S.account && acc === S.account.uuid;
-  toast(same ? 'Uruchamianie kolejnej gry na tym samym koncie – na serwerze pierwsza zostanie wyrzucona' : 'Uruchamianie kolejnej gry…');
+  toast('Uruchamianie kolejnej gry… Konto zmienisz w niej przyciskiem Account Switchera w menu głównym');
   $('moreBtn').disabled = true;
-  try { await window.api.launch(profile().id, acc); }
+  try { await window.api.launch(profile().id); }
   catch (e) { toast(e.message, 'err'); }
   finally { $('moreBtn').disabled = false; }
 };
@@ -625,7 +585,7 @@ const WHATS_NEW = [
   'HUD w grze nie ucieka już przy zmianie skali GUI (1/2/3/4) – scoreboard i inne elementy zostają na swoim miejscu',
   'Kierunki świata po angielsku: N, E, S, W (z osią, np. N -Z)',
   'Klawisze modułów: każdy moduł włączysz własnym klawiszem albo przyciskiem myszy (środkowy, boczne) – w ustawieniach modułu',
-  'Kilka gier naraz: Opcje → Kilka gier naraz, do tego drugie konto Microsoft i przycisk „Kolejna gra”'
+  'Kilka gier naraz: Opcje → Kilka gier naraz i przycisk „Kolejna gra”; konto (też non-premium) zmienisz w grze'
 ];
 
 function showWhatsNew(version) {
