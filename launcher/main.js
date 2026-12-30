@@ -240,6 +240,14 @@ ipcMain.handle('game:launch', async (_, arg) => {
     const running = g; // zmienna lokalna: status tej konkretnej gry
     if (!running.proc) return;
     // Mod Void Client co 5 s wypisuje: [VoidStatus] srv=<adres|sp|mp|> fps=<liczba>
+    // Klawisz klipu w grze – zapis ostatnich 30 s (lib/clips.js). Błąd trafia do pliku, który gra czyta.
+    if (line.includes('[VoidClip] save')) {
+      const dir = lazy('game').instanceDir(profile.id);
+      const fail = msg => { try { const fs = require('fs'); fs.mkdirSync(path.join(dir, 'clips'), { recursive: true }); fs.writeFileSync(path.join(dir, 'clips', 'last-error.txt'), msg); } catch { /* ignore */ } };
+      if (!lazy('clips').active()) fail('Klipy są wyłączone – włącz je w launcherze: Opcje → Klipy (ostatnie 30 s)');
+      else lazy('clips').save(dir).then(r => { if (r.error) fail(r.error); else send('clip:saved', { file: r.file, secs: r.secs }); });
+      return;
+    }
     let m = /\[VoidStatus\] srv=(\S*) fps=(\d+)/.exec(line);
     if (m) {
       const prev = running.status || {};
@@ -266,12 +274,13 @@ ipcMain.handle('game:launch', async (_, arg) => {
   const gid = ++gameSeq;
   games.set(gid, g);
   running = g;
+  if (s.clips) try { lazy('clips').start({ seconds: s.clipSeconds }); } catch (e) { console.warn('Klipy:', e.message); }
   if (first && settings.get().spotify !== false) try { lazy('media').start(); } catch (e) { console.warn('Spotify:', e.message); }
   send('game:state', { state: 'running', since: games.values().next().value.since, count: games.size });
   discordUpdate();
   setTimeout(friendsTick, 1000);
 
-  if (first && s.afterLaunch === 'hide') hideToTray();
+  if (first && (s.afterLaunch === 'hide' || (s.afterLaunch === 'close' && s.clips))) hideToTray(); // klipy nagrywa launcher – nie zamykamy go
   else if (first && s.afterLaunch === 'close' && !s.multiGame) setTimeout(() => app.quit(), 1500);
 
   const launchedAt = Date.now();
@@ -288,6 +297,7 @@ ipcMain.handle('game:launch', async (_, arg) => {
       return;
     }
     try { lazy('media').stop(); } catch { /* ignore */ }
+    try { lazy('clips').stop(); } catch { /* ignore */ }
     send('game:state', { state: 'closed', code, crash, profileId: profile.id });
     discordUpdate();
     setTimeout(friendsTick, 1000);
@@ -413,6 +423,44 @@ ipcMain.handle('friends:refresh', async () => { await friendsTick(); return { li
 ipcMain.handle('friends:add', async (_, name) => { const n = await lazy('friends').add(name); friendsTick(); return n; });
 ipcMain.handle('friends:remove', async (_, uuid) => { await lazy('friends').remove(uuid); friendsTick(); });
 
+// ───────── Czat ze znajomymi ─────────
+// Co kilka sekund sprawdzamy nieprzeczytane wiadomości (licznik przy znajomym, powiadomienie w Windows).
+let inbox = [];
+let inboxSeen = 0;   // najwyższe id, o którym już powiadomiliśmy
+let chatTimer = null;
+async function chatTick() {
+  clearTimeout(chatTimer);
+  const visible = !!(win && win.isVisible() && !win.isMinimized());
+  chatTimer = setTimeout(chatTick, visible ? 6000 : 15000);
+  if (!settings.get().account) { inbox = []; return; }
+  try {
+    inbox = await lazy('friends').msgInbox();
+  } catch { return; } // brak sieci albo czat jeszcze niewłączony na serwerze
+  const fresh = inbox.filter(m => m.id > inboxSeen);
+  if (inboxSeen && fresh.length && !games.size && !(win && win.isFocused())) {
+    const m = fresh[fresh.length - 1];
+    try {
+      const { Notification } = require('electron');
+      if (Notification.isSupported()) {
+        const n = new Notification({ title: m.name + ' – Void Client', body: String(m.body).slice(0, 140), silent: false });
+        n.on('click', () => { showWindow(); send('chat:open', m.sender); });
+        n.show();
+      }
+    } catch { /* bez powiadomienia */ }
+  }
+  if (inbox.length) inboxSeen = Math.max(inboxSeen, ...inbox.map(m => m.id));
+  else if (!inboxSeen) inboxSeen = 1;
+  send('chat:inbox', inbox);
+}
+ipcMain.handle('chat:inbox', () => inbox);
+ipcMain.handle('chat:list', async (_, { uuid, after } = {}) => {
+  const msgs = await lazy('friends').msgList(uuid, after);
+  inbox = inbox.filter(m => m.sender !== uuid);
+  send('chat:inbox', inbox);
+  return msgs;
+});
+ipcMain.handle('chat:send', async (_, { uuid, body } = {}) => lazy('friends').msgSend(uuid, body));
+
 app.whenReady().then(() => {
   createWindow();
   applyQuickStart();
@@ -421,6 +469,7 @@ app.whenReady().then(() => {
   // Sprawdzanie aktualizacji w tle, gdy okno już działa.
   setTimeout(setupUpdates, 4000);
   setTimeout(friendsTick, 2500);
+  setTimeout(chatTick, 4000);
 });
 app.on('window-all-closed', () => {
   if (!running && !settings.get().quickStart) app.quit();

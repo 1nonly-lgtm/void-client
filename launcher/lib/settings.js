@@ -33,7 +33,9 @@ const DEFAULTS = {
   quickStart: false, // launcher startuje z Windows w tle i otwiera się od razu
   fastBoot: true, // szybszy start gry (pamięć podręczna klas Javy)
   multiGame: false, // kilka gier Minecraft naraz – konto w kolejnej grze zmienia się w grze (In-Game Account Switcher)
-  cosmetics: { cape: null, wings: null, hat: null, pet: null, fx: null }, // zapis kosmetyków
+  clips: false, // klipy: launcher nagrywa okno gry w pętli, klawisz w grze (F8) zapisuje ostatnie sekundy
+  clipSeconds: 30,
+  cosmetics: { cape: null, wings: null, hat: null, pet: null, fx: null, nametag: null }, // zapis kosmetyków
   emoteSlots: [], // 24 sloty koła emotek (3 strony × 8)
   account: null // { name, uuid, refresh }
 };

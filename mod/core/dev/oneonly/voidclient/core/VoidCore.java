@@ -41,10 +41,13 @@ public final class VoidCore {
         Freelook.update(game, !typing && Keybinds.isDown(Keybinds.freelook));
         boolean addWp = Keybinds.pressed("waypoint", Keybinds.waypoint);
         boolean wheel = Keybinds.pressed("emote", Keybinds.emote);
+        if (Keybinds.pressed("clip", Keybinds.clip) && !typing) Clips.request(game);
+        try { Clips.tick(game); } catch (Throwable ignored) {}
         Waypoints.tick(game);
         status();
         try { Screenshots.tick(game); } catch (Throwable ignored) {}
         try { VoidNet.tick(game); } catch (Throwable ignored) {}
+        try { FriendChat.tick(game, dev.oneonly.voidclient.core.gui.GuiController.chatVisible()); } catch (Throwable ignored) {}
         if (!game.hasPlayer()) {
             Tps.reset();
             return;

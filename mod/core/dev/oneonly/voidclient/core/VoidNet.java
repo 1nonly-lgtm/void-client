@@ -194,6 +194,22 @@ public final class VoidNet {
         }
     }
 
+    /** Odpowiedź z kodem (czat potrzebuje treści błędu, np. „Za szybko”). Null – brak sieci. */
+    static HttpResponse<String> raw(String fn, String json) {
+        try {
+            if (http == null) http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
+            HttpRequest req = HttpRequest.newBuilder(URI.create(URL + fn))
+                    .timeout(Duration.ofSeconds(12))
+                    .header("apikey", KEY)
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(json))
+                    .build();
+            return http.send(req, HttpResponse.BodyHandlers.ofString());
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     private static String esc(String s) {
         return s == null ? "" : s.replace("\\", "\\\\").replace("\"", "\\\"");
     }

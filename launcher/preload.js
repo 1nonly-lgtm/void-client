@@ -41,5 +41,10 @@ contextBridge.exposeInMainWorld('api', {
   disableMod: (profileId, file) => call('crash:disable', { profileId, file }),
   beta: () => call('app:beta'),
   importStable: () => call('import:stable'),
-  onFriends: cb => ipcRenderer.on('friends:update', (_, d) => cb(d))
+  onFriends: cb => ipcRenderer.on('friends:update', (_, d) => cb(d)),
+  chatInbox: () => call('chat:inbox'),
+  chatList: (uuid, after) => call('chat:list', { uuid, after }),
+  chatSend: (uuid, body) => call('chat:send', { uuid, body }),
+  onChatInbox: cb => ipcRenderer.on('chat:inbox', (_, d) => cb(d)),
+  onChatOpen: cb => ipcRenderer.on('chat:open', (_, d) => cb(d))
 });

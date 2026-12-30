@@ -31,7 +31,7 @@ public final class Config {
         Integer freelookKey;
         Integer zoomKey;
         Integer waypointKey;
-        Integer emoteKey, cursorKey;
+        Integer emoteKey, cursorKey, clipKey;
         String sky;
         Integer crossShape, crossColor, crossSize, outlineColor;
         Boolean crossDot, crossOutline;
@@ -75,6 +75,7 @@ public final class Config {
             if (d.waypointKey != null) Keybinds.waypoint = d.waypointKey;
             if (d.emoteKey != null) Keybinds.emote = d.emoteKey;
             if (d.cursorKey != null) Keybinds.cursor = d.cursorKey;
+            if (d.clipKey != null) Keybinds.clip = d.clipKey;
             if (d.sky != null && (d.sky.isEmpty() || Sky.find(d.sky) != null)) Sky.selected = d.sky;
             if (d.crossShape != null) Look.shape = Math.floorMod(d.crossShape, Look.SHAPES.length);
             if (d.crossColor != null) Look.color = Math.floorMod(d.crossColor, Look.COLOR_NAMES.length);
@@ -132,6 +133,7 @@ public final class Config {
         d.waypointKey = Keybinds.waypoint;
         d.emoteKey = Keybinds.emote;
         d.cursorKey = Keybinds.cursor;
+        d.clipKey = Keybinds.clip;
         d.sky = Sky.selected;
         d.crossShape = Look.shape;
         d.crossColor = Look.color;

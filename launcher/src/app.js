@@ -349,7 +349,7 @@ function loadCosmo() {
   if (!cosmoLib) {
     cosmoLib = (async () => {
       window.__voidCosmoInit = {
-        cosmetics: S.cosmetics, slots: S.emoteSlots,
+        cosmetics: S.cosmetics, slots: S.emoteSlots, name: S.account && S.account.name,
         onChange: ({ cosmetics, slots }) => {
           clearTimeout(loadCosmo.t);
           loadCosmo.t = setTimeout(() => save({ cosmetics, emoteSlots: slots }), 300);
@@ -585,7 +585,10 @@ const WHATS_NEW = [
   'HUD w grze nie ucieka już przy zmianie skali GUI (1/2/3/4) – scoreboard i inne elementy zostają na swoim miejscu',
   'Kierunki świata po angielsku: N, E, S, W (z osią, np. N -Z)',
   'Klawisze modułów: każdy moduł włączysz własnym klawiszem albo przyciskiem myszy (środkowy, boczne) – w ustawieniach modułu',
-  'Kilka gier naraz: Opcje → Kilka gier naraz i przycisk „Kolejna gra”; konto (też non-premium) zmienisz w grze'
+  'Kilka gier naraz: Opcje → Kilka gier naraz i przycisk „Kolejna gra”; konto (też non-premium) zmienisz w grze',
+  'Czat ze znajomymi: w launcherze (Znajomi → Czat) i w grze (prawy Shift → Znajomi), z powiadomieniami',
+  '12 animowanych nicków nad głową (Tęcza, Ogień, Lód, Złoto, Glitch…) – widzą je wszyscy gracze Void',
+  'Klipy: F8 w grze zapisuje ostatnie 30 sekund do pliku – włączysz w Opcjach'
 ];
 
 function showWhatsNew(version) {
@@ -751,6 +754,11 @@ function friendRow(f) {
     btn('Akceptuj', 'ok', async () => { await window.api.addFriend(f.name); toast('Dodano: ' + f.name, 'ok'); });
     btn('Odrzuć', 'no', () => window.api.removeFriend(f.uuid));
   } else {
+    if (f.status === 'friend') {
+      btn('Czat', 'chatbtn', () => openChat(f));
+      const n = unreadFrom(f.uuid);
+      if (n) { const bd = document.createElement('em'); bd.className = 'unread'; bd.textContent = n > 9 ? '9+' : String(n); el.lastChild.append(bd); }
+    }
     btn(f.status === 'sent' ? 'Anuluj' : 'Usuń', 'no', () => window.api.removeFriend(f.uuid));
   }
   return el;
@@ -765,8 +773,9 @@ function renderFriends(d) {
   $('friendAdd').disabled = !logged;
   const requests = list.filter(f => f.status === 'request');
   const badge = $('friendsBadge');
-  badge.textContent = String(requests.length);
-  badge.classList.toggle('hidden', requests.length === 0);
+  const badgeN = requests.length + chatInbox.length;
+  badge.textContent = badgeN > 9 ? '9+' : String(badgeN);
+  badge.classList.toggle('hidden', badgeN === 0);
   const on = list.filter(f => f.status === 'friend' && f.online).length;
   renderHomeFriends(list, logged);
   $('friendsOnline').innerHTML = logged && list.length ? `<b>${on}</b> online` : '';
@@ -834,6 +843,74 @@ $('friendForm').addEventListener('submit', async e => {
 });
 
 window.api.onFriends(renderFriends);
+
+// ───────── Czat ze znajomymi ─────────
+let chatInbox = [];
+let chatWith = null;   // znajomy, z którym jest otwarta rozmowa
+let chatLast = 0;      // id ostatniej pokazanej wiadomości
+let chatPoll = null;
+const unreadFrom = uuid => chatInbox.filter(m => m.sender === uuid).length;
+const hhmm = iso => { try { return new Date(iso).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
+function chatAdd(msgs) {
+  const box = $('chatMsgs');
+  const near = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+  for (const m of msgs) {
+    if (m.id <= chatLast) continue;
+    chatLast = m.id;
+    const row = document.createElement('div');
+    row.className = 'msg' + (m.mine ? ' mine' : '');
+    const p = document.createElement('p');
+    p.textContent = m.body;
+    const t = document.createElement('time');
+    t.textContent = hhmm(m.created_at);
+    row.append(p, t);
+    box.append(row);
+  }
+  box.querySelector('.chat-empty')?.remove();
+  if (!box.children.length) box.innerHTML = '<div class="chat-empty">Napisz pierwszą wiadomość 👋</div>';
+  if (near || msgs.some(m => m.mine)) box.scrollTop = box.scrollHeight;
+}
+async function chatRefresh() {
+  if (!chatWith) return;
+  try { chatAdd(await window.api.chatList(chatWith.uuid, chatLast)); $('chatStatus').textContent = chatWith.playing ? 'Gra w Minecrafta' : chatWith.online ? 'Online' : 'Offline – przeczyta później'; }
+  catch (e) { $('chatStatus').textContent = e.message; }
+}
+function openChat(f) {
+  chatWith = f; chatLast = 0;
+  $('chatMsgs').textContent = '';
+  $('chatName').textContent = f.name;
+  $('chatAva').src = 'https://mc-heads.net/avatar/' + encodeURIComponent(String(f.uuid).replace(/-/g, '')) + '/40';
+  $('chatStatus').textContent = 'Wczytywanie…';
+  $('chatBox').classList.remove('hidden');
+  chatRefresh().then(() => { $('chatMsgs').scrollTop = 1e9; });
+  clearInterval(chatPoll);
+  chatPoll = setInterval(() => { if (!document.hidden) chatRefresh(); }, 3000);
+  setTimeout(() => $('chatInput').focus(), 50);
+}
+function closeChat() { chatWith = null; clearInterval(chatPoll); $('chatBox').classList.add('hidden'); }
+$('chatClose').onclick = closeChat;
+$('chatBox').addEventListener('keydown', e => { if (e.key === 'Escape') closeChat(); });
+$('chatForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const v = $('chatInput').value.trim();
+  if (!v || !chatWith) return;
+  $('chatSendBtn').disabled = true;
+  try { await window.api.chatSend(chatWith.uuid, v); $('chatInput').value = ''; await chatRefresh(); }
+  catch (err) { toast(err.message, 'err'); }
+  finally { $('chatSendBtn').disabled = false; $('chatInput').focus(); }
+});
+function onInbox(list) {
+  chatInbox = Array.isArray(list) ? list : [];
+  if (chatWith) chatInbox = chatInbox.filter(m => m.sender !== chatWith.uuid);
+  renderFriends();
+}
+window.api.onChatInbox(onInbox);
+window.api.chatInbox().then(onInbox).catch(() => {});
+window.api.onChatOpen(uuid => {
+  goTab('friends');
+  const f = (friendsData.list || []).find(x => x.uuid === uuid);
+  if (f) openChat(f);
+});
 window.api.friends().then(renderFriends).catch(() => {});
 document.querySelector('.nav[data-tab="friends"]').addEventListener('click', () => {
   window.api.refreshFriends().then(renderFriends).catch(() => {});

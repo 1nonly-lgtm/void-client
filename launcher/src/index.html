@@ -179,6 +179,12 @@
       </form>
       <div class="hint a" id="friendsHint">Znajomy musi dodać Ciebie też – wtedy widzicie się online i dostajesz powiadomienie, gdy odpali grę.</div>
       <div class="friends" id="friendsList"></div>
+      <div class="chat hidden" id="chatBox" role="dialog" aria-label="Czat ze znajomym">
+        <div class="chat-head"><img id="chatAva" alt=""><div class="who"><b id="chatName"></b><span id="chatStatus"></span></div><button type="button" class="chat-x" id="chatClose" aria-label="Zamknij czat">×</button></div>
+        <div class="chat-msgs" id="chatMsgs"></div>
+        <form class="chat-in" id="chatForm"><input id="chatInput" type="text" maxlength="300" placeholder="Napisz wiadomość…" autocomplete="off"><button class="btn-primary" id="chatSendBtn" type="submit">Wyślij</button></form>
+        <small class="chat-tip">W grze: prawy Shift → Znajomi. Wiadomości znikają po 30 dniach.</small>
+      </div>
     </div>
   </section>
 
@@ -216,6 +222,7 @@
         <div class="opt a"><div><b>Dźwięki launchera</b><small>Kliknięcia, przełączniki i dźwięk startu gry</small></div><button type="button" class="switch" data-key="sounds" aria-label="Dźwięki launchera"></button></div>
         <div class="opt a"><div><b>Animacje w launcherze</b><small>Wyłącz na słabszym komputerze</small></div><button type="button" class="switch" data-key="animations" aria-label="Animacje w launcherze"></button></div>
         <div class="opt a col2"><div><b>Kilka gier naraz <i class="nw2">nowe</i></b><small>Przycisk „Kolejna gra” przy działającej grze. Konto zmienisz w grze (Account Switcher) – też na non-premium</small></div><button type="button" class="switch" data-key="multiGame" aria-label="Kilka gier naraz"></button></div>
+        <div class="opt a col2"><div><b>Klipy – ostatnie 30 sekund <i class="nw2">nowe</i></b><small>F8 w grze zapisuje to, co właśnie się stało (plik .webm w folderze clips – wrzucisz go prosto na Discorda). Launcher nagrywa okno gry w tle, więc zostaje w zasobniku</small></div><button type="button" class="switch" data-key="clips" aria-label="Klipy – ostatnie 30 sekund"></button></div>
         <div class="opt a col2">
           <div><b>Po uruchomieniu gry</b></div>
           <div class="pills seg" data-key="afterLaunch">

@@ -721,15 +721,59 @@ function makeScooter() {
 }
 const PROPS = { hulajnoga: makeScooter };
 const EMOTE_NAMES = [['machanie', 'Machanie'], ['uklon', 'Ukłon'], ['facepalm', 'Facepalm'], ['klaskanie', 'Klaskanie'], ['taniec', 'Taniec'], ['robot', 'Taniec robota'], ['dab', 'Dab'], ['krecio', 'Kręciołek'], ['salto', 'Salto'], ['pajacyki', 'Pajacyki'], ['wzruszenie', 'Wzruszenie ramion'], ['medytacja', 'Lewitacja'], ['salut', 'Salut'], ['pompki', 'Pompki'], ['gitara', 'Gitara powietrzna'], ['zombie', 'Zombie'], ['hura', 'Hura!'], ['imprezka', 'Ręce w górę'], ['zwyciestwo', 'Zwycięstwo'], ['serce', 'Serduszko'], ['zegnaj', 'Pożegnanie'], ['wskazuje', 'Pokazywanie'], ['myslenie', 'Myślenie'], ['placz', 'Płacz'], ['boks', 'Boks'], ['karate', 'Kopnięcie karate'], ['przysiad', 'Przysiady'], ['joga', 'Joga'], ['plywanie', 'Pływanie'], ['moonwalk', 'Moonwalk'], ['headbang', 'Headbanging'], ['lasso', 'Lasso'], ['samolot', 'Samolot'], ['drzemka', 'Drzemka'], ['biodra', 'Wymachiwanie biodrami'], ['kolysanie', 'Kołysanie'], ['shuffle', 'Shuffle'], ['robot2', 'Robot 2.0'], ['fala', 'Fala'], ['klaskanie2', 'Klaskanie nad głową'], ['breakdance', 'Breakdance'], ['reka', 'Stanie na rękach'], ['solowka', 'Solówka na kolanach'], ['rycerz', 'Ukłon rycerza'], ['hulajnoga', 'Hulajnoga elektryczna'], ['buziak', 'Buziak'], ['chodztu', 'Chodź tu'], ['kciuk', 'Kciuk w górę'], ['tadam', 'Ta-dam!'], ['medal', 'Puchar w górę'], ['kibic', 'Kibic'], ['ziewanie', 'Ziewanie'], ['rozciaganie', 'Rozciąganie'], ['zawrot', 'Zawrót głowy'], ['disco', 'Disco'], ['krab', 'Taniec kraba'], ['kurczak', 'Taniec kurczaka'], ['wiatrak', 'Wiatrak'], ['skakanka', 'Skakanka'], ['zonglerka', 'Żonglerka'], ['wedka', 'Łowienie ryb'], ['kopanie', 'Kopanie'], ['surfer', 'Surfer'], ['gwiazda', 'Gwiazda']];
+
+/* ---------------- animowane nametagi – te same style co w modzie (Nametag.java) ---------------- */
+const NAMETAGS = [['void', 'Void'], ['tecza', 'Tęcza'], ['ogien', 'Ogień'], ['lod', 'Lód'], ['zloto', 'Złoto'], ['toksyk', 'Toksyczny'], ['ocean', 'Ocean'], ['zachod', 'Zachód słońca'], ['galaktyka', 'Galaktyka'], ['cukierek', 'Cukierek'], ['puls', 'Puls'], ['glitch', 'Glitch']];
+const ntFrac = v => v - Math.floor(v), ntWave = v => .5 + .5 * Math.sin(v * PI * 2);
+const ntMix = (a, b, k) => { k = Math.max(0, Math.min(1, k)); const c = s => Math.round((a >> s & 255) + ((b >> s & 255) - (a >> s & 255)) * k); return c(16) << 16 | c(8) << 8 | c(0); };
+const ntHsv = (h, s, v) => { h = ntFrac(h) * 6; const i = Math.floor(h), f = h - i, p = v * (1 - s), q = v * (1 - s * f), t = v * (1 - s * (1 - f)); const [r, g, b] = [[v, t, p], [q, v, p], [p, v, t], [p, q, v], [t, p, v], [v, p, q]][i % 6]; return Math.round(r * 255) << 16 | Math.round(g * 255) << 8 | Math.round(b * 255); };
+const ntRnd = (i, k) => { let h = Math.imul(i, 73856093) ^ Math.imul(k | 0, 19349663); h = (Math.imul(h, 1103515245) + 12345) | 0; return ((h >>> 8) & 0xFFFF) / 65536; };
+const ntShine = (p, t, per) => Math.max(0, 1 - Math.abs(p - (ntFrac(t / per) * 1.6 - .3)) / .14);
+function ntColor(st, i, n, ms) {
+  const p = i / Math.max(1, n - 1), t = ms / 1000;
+  switch (st) {
+    case 'tecza': return ntHsv(p * .6 - t * .25, .72, 1);
+    case 'ogien': return ntMix(0xFF3B1F, 0xFFD23F, ntWave(p * 1.5 - t * 1.2) * .85 + ntRnd(i, ms / 90) * .15);
+    case 'lod': return ntMix(0x38BDF8, 0xFFFFFF, Math.max(.3 * ntWave(p + t / 4), ntShine(p, t, 2.2)));
+    case 'zloto': return ntMix(ntMix(0xB7791F, 0xFDE68A, ntWave(p - t / 2)), 0xFFFBEB, ntShine(p, t, 2.6));
+    case 'toksyk': return ntMix(0x16A34A, 0xBEF264, ntWave(p * 2 + t));
+    case 'ocean': return ntMix(0x1D4ED8, 0x22D3EE, ntWave(p - t / 2.5));
+    case 'zachod': { let u = ntFrac(p * .8 + t / 4) * 2; if (u > 1) u = 2 - u; return u < .5 ? ntMix(0xF97316, 0xEC4899, u * 2) : ntMix(0xEC4899, 0x8B5CF6, u * 2 - 1); }
+    case 'galaktyka': return ntRnd(i, ms / 250) < .12 ? 0xFFFFFF : ntMix(0x6D28D9, 0x60A5FA, ntWave(p + t / 3));
+    case 'cukierek': return ((i + Math.floor(t * 4)) & 1) === 0 ? 0xF472B6 : 0xFFFFFF;
+    case 'puls': { const k = ntWave(t * 1.2); return ntMix(0x7C3AED, 0xF5F3FF, k * k); }
+    case 'glitch': { const r = ntRnd(i, ms / 100); return r < .1 ? 0x22D3EE : r < .2 ? 0xF43F5E : 0xE5E7EB; }
+    default: return ntMix(0x8B5CF6, 0xF0ABFC, ntWave(p + t / 3));
+  }
+}
+const ntHex = c => '#' + c.toString(16).padStart(6, '0');
+/** Rysuje nick w stylu st na płótnie 2D (tło jak w grze: półprzezroczysty pasek). */
+function ntDraw(g, st, text, ms, W, H, px) {
+  g.clearRect(0, 0, W, H);
+  g.font = `bold ${px}px "Segoe UI", system-ui, sans-serif`; g.textBaseline = 'middle';
+  const chars = [...text], ws = chars.map(ch => g.measureText(ch).width), tw = ws.reduce((a, b) => a + b, 0);
+  let x = (W - tw) / 2; const y = H / 2;
+  g.fillStyle = 'rgba(0,0,0,.42)'; g.fillRect(x - px * .35, y - px * .7, tw + px * .7, px * 1.4);
+  chars.forEach((ch, i) => { g.fillStyle = 'rgba(0,0,0,.55)'; g.fillText(ch, x + px * .08, y + px * .08); g.fillStyle = ntHex(ntColor(st, i, chars.length, ms)); g.fillText(ch, x, y); x += ws[i]; });
+}
+const NT_NAME = String(INIT.name || 'Gracz').slice(0, 16);
+function makeNametag(id) {
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 48;
+  const g = cv.getContext('2d'), tex = new T.CanvasTexture(cv);
+  const spr = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  spr.scale.set(24, 4.5, 1); spr.position.set(0, 38, 0); spr.renderOrder = 10;
+  return { obj: spr, update: () => { ntDraw(g, id, NT_NAME, performance.now(), 256, 48, 26); tex.needsUpdate = true; } };
+}
 const CATS = [
   { id: 'cape', name: 'Peleryny', items: CAPES.map(([id, n]) => [id, n]) },
   { id: 'wings', name: 'Skrzydła', items: [['anielskie', 'Anielskie'], ['zlote', 'Złote'], ['feniks', 'Feniks'], ['ogniste', 'Ogniste'], ['krysztalowe', 'Kryształowe 3D'], ['pikselowe', 'Pikselowe 3D'], ['galaktyczne', 'Galaktyczne'], ['cyber', 'Cyber'], ['teczowe', 'Tęczowe'], ['natury', 'Natury'], ['nietoperza', 'Nietoperza'], ['plazmowe', 'Plazmowe'], ['lawowe', 'Lawowe'], ['zorzowe', 'Zorzowe'], ['glitch', 'Glitch'], ['sniezne', 'Śnieżne'], ['kruka', 'Kruka'], ['pawie', 'Pawie'], ['rozowe', 'Różowe'], ['diamentowe', 'Diamentowe 3D'], ['ametystowe', 'Ametystowe 3D'], ['ostrza', 'Neonowe ostrza 3D'], ['ostrzalod', 'Lodowe ostrza 3D'], ['szmaragdowe', 'Szmaragdowe 3D'], ['rubinowe', 'Rubinowe 3D'], ['zlotepix', 'Złote pikselowe 3D'], ['snieznepix', 'Śnieżne pikselowe 3D'], ['szkielet', 'Szkielet smoka 3D'], ['zebatki', 'Zębatki 3D'], ['kule', 'Świetliste kule 3D'], ['demona', 'Demona'], ['smocze', 'Smocze'], ['cienia', 'Cienia'], ['lodowe', 'Lodowe'], ['kosciane', 'Kościane'], ['mechaniczne', 'Mechaniczne'], ['motyle', 'Motyle'], ['wrozki', 'Wróżki'], ['energia', 'Energia'], ['m_anielskie', 'Małe anielskie'], ['m_demona', 'Małe demona'], ['m_nietoperza', 'Małe nietoperza'], ['m_smocze', 'Małe smocze'], ['m_feniks', 'Mały feniks'], ['m_kruka', 'Małe kruka'], ['m_rozowe', 'Małe różowe'], ['m_ogniste', 'Małe ogniste'], ['m_galaktyczne', 'Małe galaktyczne'], ['m_cienia', 'Małe cienia'], ['m_lodowe', 'Małe lodowe'], ['m_energia', 'Mała energia'], ['m_motyle', 'Małe motyle'], ['m_wrozki', 'Małe wróżki'], ['m_krysztalowe', 'Małe kryształowe 3D'], ['m_pikselowe', 'Małe pikselowe 3D'], ['zachodu', 'Zachodu'], ['oceaniczne', 'Oceaniczne'], ['nocne', 'Nocne'], ['matrix', 'Matrix'], ['burzowe', 'Burzowe']] },
   { id: 'hat', name: 'Czapki', items: [['korona', 'Korona'], ['aureola', 'Aureola'], ['rogi', 'Rogi'], ['wiking', 'Hełm wikinga'], ['kot', 'Kocie uszy'], ['lis', 'Lisie uszy'], ['czarodziej', 'Czarodziej'], ['mikolaj', 'Czapka Mikołaja'], ['cylinder', 'Cylinder'], ['sluchawki', 'Słuchawki RGB'], ['okulary', 'Okulary'], ['wianek', 'Wianek'], ['dynia', 'Dynia'], ['kowboj', 'Kapelusz kowboja'], ['daszek', 'Czapka z daszkiem'], ['zimowa', 'Zimowa czapka'], ['astronauta', 'Hełm astronauty'], ['pirat', 'Kapelusz pirata'], ['diadem', 'Diadem klejnotów']] },
   { id: 'pet', name: 'Zwierzaki', items: [['smok', 'Mini smok'], ['duch', 'Duszek'], ['slime', 'Slime'], ['pszczola', 'Pszczółka'], ['aksolotl', 'Aksolotl'], ['kot', 'Kotek'], ['lisek', 'Lisek'], ['pingwin', 'Pingwin'], ['sowa', 'Sowa'], ['dron', 'Dron'], ['krolik', 'Królik'], ['nietoperz', 'Nietoperz'], ['meduza', 'Meduza'], ['kurczak', 'Kurczaczek'], ['zolw', 'Żółw'], ['feniks', 'Feniks'], ['ufo', 'Mini UFO'], ['voidbot', 'Void Bot'], ['piesek', 'Piesek'], ['rybka', 'Rybka w kuli'], ['dino', 'Dinozaur'], ['rakieta', 'Mini rakieta']] },
+  { id: 'nametag', name: 'Nicki', items: NAMETAGS },
   { id: 'emote', name: 'Emotki', items: EMOTE_NAMES },
   { id: 'fx', name: 'Efekty', items: [['orbity', 'Orbity'], ['aura', 'Aura'], ['ogien', 'Pierścień ognia'], ['blyskawice', 'Błyskawice'], ['serca', 'Serduszka'], ['nuty', 'Nuty'], ['snieg', 'Śnieżyca'], ['liscie', 'Jesienne liście'], ['babelki', 'Bąbelki'], ['runy', 'Runy'], ['pyl', 'Gwiezdny pył'], ['tornado', 'Tornado'], ['krag', 'Magiczny krąg'], ['motylki', 'Motylki'], ['swietliki', 'Świetliki'], ['dziura', 'Czarna dziura'], ['platki', 'Płatki wiśni'], ['konfetti', 'Konfetti'], ['chmurka', 'Deszczowa chmurka'], ['fajerwerki', 'Fajerwerki'], ['dna', 'Spirala DNA'], ['gwiazdki', 'Gwiazdki nad głową'], ['iskry', 'Iskry'], ['kostki', 'Lewitujące kostki']] },
 ];
-const build = (cat, id) => cat === 'cape' ? (() => { const c = makeCape(); c.fn = CAPES.find(x => x[0] === id)[2]; return c; })() : cat === 'wings' ? makeWings(id) : cat === 'hat' ? makeHat(id) : cat === 'pet' ? makePet(id) : makeFx(id);
+const build = (cat, id) => cat === 'nametag' ? makeNametag(id) : cat === 'cape' ? (() => { const c = makeCape(); c.fn = CAPES.find(x => x[0] === id)[2]; return c; })() : cat === 'wings' ? makeWings(id) : cat === 'hat' ? makeHat(id) : cat === 'pet' ? makePet(id) : makeFx(id);
 
 /* ---------------- scena ---------------- */
 function scene(canvasEl, w, h) {
@@ -760,11 +804,11 @@ const tick = (S, t, walk) => {
 
 /* ---------------- podglądy 3D (ekran główny i kosmetyki) ---------------- */
 const VALID = (c, id) => !!(id && CATS.find(x => x.id === c)?.items.some(i => i[0] === id));
-const equip = { cape: null, wings: null, hat: null, pet: null, fx: null, emote: null };
+const equip = { cape: null, wings: null, hat: null, pet: null, fx: null, nametag: null, emote: null };
 const saved = INIT.cosmetics || {};
 if (Object.values(saved).some(Boolean)) { for (const c of Object.keys(equip)) if (c !== 'emote' && VALID(c, saved[c])) equip[c] = saved[c]; }
 else equip.cape = 'pustka';
-const changed = () => { try { INIT.onChange && INIT.onChange({ cosmetics: { cape: equip.cape, wings: equip.wings, hat: equip.hat, pet: equip.pet, fx: equip.fx }, slots: slots.flat() }); } catch (e) { console.warn(e); } };
+const changed = () => { try { INIT.onChange && INIT.onChange({ cosmetics: { cape: equip.cape, wings: equip.wings, hat: equip.hat, pet: equip.pet, fx: equip.fx, nametag: equip.nametag }, slots: slots.flat() }); } catch (e) { console.warn(e); } };
 const viewers = [];
 function viewer(el, w, h, cam, look, startYaw) {
   const S = scene(el, w, h); S.cam.position.set(...cam); S.cam.lookAt(...look);
@@ -799,10 +843,12 @@ const renderTabs = () => { tabsEl.innerHTML = CATS.map(c => `<button class="ct${
 const capeCanv = [];
 function renderGrid() {
   const cat = CATS.find(c => c.id === cur);
-  gridEl.innerHTML = cat.items.map(([id, n], i) => `<button class="it${equip[cur] === id ? ' on' : ''}" data-id="${id}">${cur === 'cape' ? '<canvas width="10" height="16" class="cv2"></canvas>' : `<img alt="" src="${thumb(cur, id)}">`}<b>${n}</b>${equip[cur] === id ? '<i>założone</i>' : ''}${cur === 'emote' && MOVE.has(id) ? '<em class="mv">w ruchu</em>' : ''}</button>`).join('');
+  gridEl.innerHTML = cat.items.map(([id, n], i) => `<button class="it${equip[cur] === id ? ' on' : ''}" data-id="${id}">${cur === 'cape' ? '<canvas width="10" height="16" class="cv2"></canvas>' : cur === 'nametag' ? '<canvas width="220" height="64" class="ntc"></canvas>' : `<img alt="" src="${thumb(cur, id)}">`}<b>${n}</b>${equip[cur] === id ? '<i>założone</i>' : ''}${cur === 'emote' && MOVE.has(id) ? '<em class="mv">w ruchu</em>' : ''}</button>`).join('');
   gridEl.querySelectorAll('.it').forEach((b, i) => b.style.setProperty('--d', Math.min(i, 12) * 25 + 'ms'));
   capeCanv.length = 0; if (cur === 'cape') gridEl.querySelectorAll('canvas').forEach((c, i) => capeCanv.push([c.getContext('2d'), CAPES[i][2]]));
+  ntCanv.length = 0; if (cur === 'nametag') gridEl.querySelectorAll('canvas').forEach((c, i) => ntCanv.push([c.getContext('2d'), NAMETAGS[i][0]]));
 }
+const ntCanv = [];
 const nameOf = c => { const cat = CATS.find(x => x.id === c); return cat.items.find(i => i[0] === equip[c])[1]; };
 function renderChips() {
   const on = CATS.filter(c => equip[c.id]);
@@ -868,12 +914,13 @@ renderSlots();
 /* ---------------- kosmetyki w grze (prawy Shift) – ten sam wybór co w launcherze ---------------- */
 const gkGrid = document.getElementById('gkGrid'), gkChips = document.getElementById('gkChips'), gkWorn = document.getElementById('gkWorn'), gkSave = document.getElementById('gkSave');
 const vGui = document.getElementById('gui3d') ? viewer(document.getElementById('gui3d'), 238, 300, [0, 20, 150], [0, 19, 0], PI * .82) : null;
-let gCur = 'cape'; const gCape = []; let saveT = 0;
+let gCur = 'cape'; const gCape = [], gNt = []; let saveT = 0;
 function gkRender() {
   if (!gkGrid) return;
   gkChips.innerHTML = CATS.map(c => `<span class="chip${c.id === gCur ? ' on' : ''}" data-c="${c.id}" style="cursor:pointer">${c.name}</span>`).join('');
   const cat = CATS.find(c => c.id === gCur);
-  gkGrid.innerHTML = cat.items.map(([id, n]) => `<button class="gki${equip[gCur] === id ? ' on' : ''}" data-id="${id}">${gCur === 'cape' ? '<canvas width="10" height="16"></canvas>' : `<img alt="" src="${thumb(gCur, id)}">`}<b>${n}</b></button>`).join('');
+  gkGrid.innerHTML = cat.items.map(([id, n]) => `<button class="gki${equip[gCur] === id ? ' on' : ''}" data-id="${id}">${gCur === 'cape' ? '<canvas width="10" height="16"></canvas>' : gCur === 'nametag' ? '<canvas width="220" height="64" class="ntc"></canvas>' : `<img alt="" src="${thumb(gCur, id)}">`}<b>${n}</b></button>`).join('');
+  gNt.length = 0; if (gCur === 'nametag') gkGrid.querySelectorAll('canvas').forEach((c, i) => gNt.push([c.getContext('2d'), NAMETAGS[i][0]]));
   gCape.length = 0; if (gCur === 'cape') gkGrid.querySelectorAll('canvas').forEach((c, i) => gCape.push([c.getContext('2d'), CAPES[i][2]]));
   gkWorn.innerHTML = CATS.filter(c => equip[c.id]).map(c => `<span>${nameOf(c.id)}</span>`).join('') || '<span>nic</span>';
   document.getElementById('gkCount').textContent = cat.items.length + ' w tej grupie';
@@ -897,6 +944,9 @@ function frame(now) {
     v.S.spin.rotation.y = v.yaw; tick(v.S, t, v.walkAmt); v.S.r.render(v.S.sc, v.S.cam);
   });
   if (gkGrid && gkGrid.offsetParent) gCape.forEach(([g, f]) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 10; x++) { g.fillStyle = f(x, y, t); g.fillRect(x, y, 1, 1); } });
+  const ms = reduce ? 1300 : now;
+  if (shown(gridEl)) ntCanv.forEach(([g, st]) => ntDraw(g, st, NT_NAME, ms, 220, 64, 22));
+  if (gkGrid && gkGrid.offsetParent) gNt.forEach(([g, st]) => ntDraw(g, st, NT_NAME, ms, 220, 64, 22));
   if (shown(gridEl)) capeCanv.forEach(([g, f]) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 10; x++) { g.fillStyle = f(x, y, t); g.fillRect(x, y, 1, 1); } });
   requestAnimationFrame(frame);
 }

@@ -23,6 +23,9 @@ public final class Cosmetics {
     public static final String[] CATS3D = {"wings", "hat", "pet", "fx"};
     private static final Map<UUID, String[]> WORN = new ConcurrentHashMap<>();
     private static volatile String ownCape;
+    /** Animowane nametagi (styl z Nametag.STYLES). */
+    private static final Map<UUID, String> NAMETAGS = new ConcurrentHashMap<>();
+    private static volatile String ownNametag;
     private static volatile String[] ownWorn = new String[4];
     /** Twoje pola koła emotek (24 = 3 strony po 8). */
     public static volatile String[] slots = defaultSlots();
@@ -39,6 +42,7 @@ public final class Cosmetics {
             JsonObject o = JsonParser.parseString(new String(Files.readAllBytes(f), StandardCharsets.UTF_8)).getAsJsonObject();
             JsonObject c = o.has("cosmetics") && o.get("cosmetics").isJsonObject() ? o.getAsJsonObject("cosmetics") : null;
             ownCape = c == null ? null : valid(c.get("cape"));
+            ownNametag = c == null ? null : style(c.get("nametag"));
             String[] w = new String[4];
             for (int i = 0; i < 4; i++) w[i] = c == null ? null : valid(c.get(CATS3D[i]));
             ownWorn = w;
@@ -58,8 +62,30 @@ public final class Cosmetics {
         return ID.matcher(s).matches() ? s : null;
     }
 
-    /** Dane z serwera: {cape, wings, hat, pet, fx, emoteSlots}. */
+    private static String style(JsonElement e) {
+        String s = valid(e);
+        return s != null && java.util.Arrays.asList(Nametag.STYLES).contains(s) ? s : null;
+    }
+
+    /** Styl nicku gracza (kosmetyk) albo null. */
+    public static String nametag(UUID id) {
+        if (id == null) return null;
+        try {
+            if (id.equals(VoidCore.game().selfUuid())) {
+                if (!ownLoaded) loadOwn(VoidCore.game());
+                return ownNametag;
+            }
+        } catch (Throwable ignored) {
+        }
+        return NAMETAGS.get(id);
+    }
+
+    public static String ownNametag() { return ownNametag; }
+
+    /** Dane z serwera: {cape, wings, hat, pet, fx, nametag, emoteSlots}. */
     public static void setRemote(UUID id, JsonObject data) {
+        String nt = data == null ? null : style(data.get("nametag"));
+        if (nt == null) NAMETAGS.remove(id); else NAMETAGS.put(id, nt);
         String cape = data == null ? null : valid(data.get("cape"));
         if (cape == null) CAPES.remove(id); else CAPES.put(id, cape);
         String[] w = new String[4];
@@ -89,6 +115,7 @@ public final class Cosmetics {
     public static void setOwn(String cat, String id) {
         if (!ownLoaded) loadOwn(VoidCore.game());
         if ("cape".equals(cat)) ownCape = id;
+        else if ("nametag".equals(cat)) ownNametag = id;
         else for (int i = 0; i < 4; i++) if (CATS3D[i].equals(cat)) { String[] w = ownWorn.clone(); w[i] = id; ownWorn = w; }
         saveOwn();
     }
@@ -112,6 +139,7 @@ public final class Cosmetics {
     static JsonObject ownJson() {
         JsonObject c = new JsonObject();
         c.addProperty("cape", ownCape);
+        c.addProperty("nametag", ownNametag);
         for (int i = 0; i < 4; i++) c.addProperty(CATS3D[i], ownWorn[i]);
         return c;
     }

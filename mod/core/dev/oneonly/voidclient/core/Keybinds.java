@@ -20,6 +20,8 @@ public final class Keybinds {
     public static int emote = 71; // G
     /** Trzymany klawisz pokazuje kursor w grze (klikanie przycisków Spotify). Domyślnie brak. */
     public static int cursor = NONE;
+    /** Zapis klipu (ostatnie 30 s nagrywa launcher). Domyślnie F8. */
+    public static int clip = 297;
 
     private static final Map<String, Boolean> WAS_DOWN = new HashMap<>();
 

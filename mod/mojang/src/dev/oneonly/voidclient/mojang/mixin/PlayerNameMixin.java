@@ -17,14 +17,21 @@ public abstract class PlayerNameMixin {
         try {
             java.util.UUID id = ((Player) (Object) this).getUUID();
             Component name = cir.getReturnValue();
-            if (dev.oneonly.voidclient.core.Nametag.gradientFor(id)) {
-                String s = name.getString();
-                net.minecraft.network.chat.MutableComponent g = Component.literal("");
-                for (int i = 0; i < s.length(); i++) {
-                    final int c = dev.oneonly.voidclient.core.Nametag.color(i, s.length());
-                    g.append(Component.literal(String.valueOf(s.charAt(i))).withStyle(st -> st.withColor(c)));
-                }
-                name = g;
+            // animowany nametag (kosmetyk) – kolorujemy tylko sam nick, ranga serwera zostaje jak była
+            String full = name.getString();
+            int[] cols = dev.oneonly.voidclient.core.Nametag.colors(id, full, ((Player) (Object) this).getName().getString());
+            if (cols != null) {
+                final net.minecraft.network.chat.MutableComponent out = Component.literal("");
+                final int[] at = {0};
+                name.visit((st, part) -> {
+                    for (int k = 0; k < part.length(); k++) {
+                        int c = at[0] < cols.length ? cols[at[0]] : -1;
+                        at[0]++;
+                        out.append(Component.literal(String.valueOf(part.charAt(k))).setStyle(c < 0 ? st : st.withColor(c)));
+                    }
+                    return java.util.Optional.empty();
+                }, net.minecraft.network.chat.Style.EMPTY);
+                name = out;
                 cir.setReturnValue(name);
             }
             if (VoidNet.isVoid(id)) {

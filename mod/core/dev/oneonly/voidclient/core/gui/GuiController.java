@@ -3,6 +3,7 @@ package dev.oneonly.voidclient.core.gui;
 import dev.oneonly.voidclient.core.AutoText;
 import dev.oneonly.voidclient.core.Config;
 import dev.oneonly.voidclient.core.Cosmetics;
+import dev.oneonly.voidclient.core.FriendChat;
 import dev.oneonly.voidclient.core.Game;
 import dev.oneonly.voidclient.core.Gfx;
 import dev.oneonly.voidclient.core.Keybinds;
@@ -37,6 +38,7 @@ public final class GuiController {
         LOOK("Wygląd", "Niebo, celownik, widok i efekty", new int[]{0b00100, 0b01110, 0b11111, 0b01110, 0b00100}),
         WAYPOINTS("Waypointy", "Znaczniki w świecie", new int[]{0b01110, 0b11011, 0b01110, 0b00100, 0b00100}),
         AUTOTEXT("AutoText", "Wiadomości pod klawiszami", new int[]{0b11111, 0b10001, 0b11111, 0b01000, 0b10000}),
+        FRIENDS("Znajomi", "Czat ze znajomymi z Void Client", new int[]{0b01010, 0b01010, 0b00000, 0b11011, 0b11011}),
         OPTIONS("Ustawienia", "Klawisze, kolory, FPS i skin", new int[]{0b10101, 0b01110, 0b11011, 0b01110, 0b10101});
 
         final String label;
@@ -447,11 +449,13 @@ public final class GuiController {
         round(g, lx - 2, ly - 2, lx + 20, ly + 20, 7, a(Theme.accent((int) (40 + 50 * pulse))));
         if (alpha > 0.55f) g.logo(lx, ly, 18);
         bold(g, "VOID", lx + 25, ly + 1, TEXT);
-        text(g, "Client 2.0", lx + 25, ly + 11, DIM, false);
+        text(g, "Client 3.0", lx + 25, ly + 11, DIM, false);
 
         // zakładki z przesuwanym podświetleniem
         Tab[] tabs = Tab.values();
-        int rowH = 20, rowGap = 2, listY = ly + 32;
+        int listY = ly + 32;
+        int step = Math.max(15, Math.min(22, (py + ph - 6 - listY) / tabs.length)); // mało miejsca (duża skala GUI) – ciaśniej
+        int rowH = step - 2, rowGap = 2, ty0 = (rowH - 8) / 2;
         float iy = anim("sideY", listY + tab.ordinal() * (rowH + rowGap), 16f);
         round(g, sbx + 7, (int) iy, sbx + sbw - 8, (int) iy + rowH, 6, a(Theme.accent(36)));
         round(g, sbx + 7, (int) iy + 5, sbx + 9, (int) iy + rowH - 5, 1, a(Theme.accent(255)));
@@ -464,11 +468,12 @@ public final class GuiController {
             boolean act = t == tab;
             int col = act ? 0xFFFFFFFF : lerpColor(MUTED, TEXT, hv);
             int ix = sbx + 15 + (int) (hv * 1.5f);
-            icon(g, t.icon, ix, ry + 7, 1, a(act ? Theme.accent() : col));
-            text(g, t.label, ix + 11, ry + 6, col, false);
+            icon(g, t.icon, ix, ry + ty0 + 1, 1, a(act ? Theme.accent() : col));
+            text(g, t.label, ix + 11, ry + ty0, col, false);
             String cnt = t.modules() || t == Tab.LOOK ? String.valueOf(modulesOf(t).size())
-                    : t == Tab.WAYPOINTS && VoidCore.game().hasPlayer() ? String.valueOf(Waypoints.here(VoidCore.game()).size()) : "";
-            if (!cnt.isEmpty()) text(g, cnt, sbx + sbw - 15 - tw(g, cnt), ry + 6, act ? MUTED : DIM, false);
+                    : t == Tab.WAYPOINTS && VoidCore.game().hasPlayer() ? String.valueOf(Waypoints.here(VoidCore.game()).size())
+                    : t == Tab.FRIENDS && FriendChat.unreadTotal() > 0 ? "✉ " + FriendChat.unreadTotal() : "";
+            if (!cnt.isEmpty()) text(g, cnt, sbx + sbw - 15 - tw(g, cnt), ry + ty0, act ? MUTED : DIM, false);
             hits.add(new Hit(sbx + 7, ry, sbx + sbw - 8, ry + rowH, () -> switchTab(t), t.subtitle));
         }
         // karta na dole paska
@@ -549,6 +554,7 @@ public final class GuiController {
             case OPTIONS: contentH = renderOptions(g, mx, my, cx, top - sc, cw, top, top + ch); break;
             case AUTOTEXT: contentH = renderAutoText(g, mx, my, cx, top - sc, cw, top, top + ch); break;
             case WAYPOINTS: contentH = renderWaypoints(g, mx, my, cx, top - sc, cw, top, top + ch); break;
+            case FRIENDS: contentH = renderFriends(g, mx, my, cx, cw, top, top + ch); break;
             case LOOK:
                 if (lookSub == 1) contentH = renderCosmetics(g, mx, my, cx, top - sc, cw, top, top + ch);
                 else if (lookSub == 2) contentH = renderSky(g, mx, my, cx, top - sc, cw, top, top + ch);
@@ -572,6 +578,7 @@ public final class GuiController {
 
         // ── podpowiedź pod panelem ──
         String tip = tab == Tab.AUTOTEXT ? "Kliknij pole i wpisz tekst. Klawisz: Sterowanie → Void Client."
+                : tab == Tab.FRIENDS ? "Kliknij znajomego, potem pole na dole i pisz · Enter – wyślij"
                 : tab == Tab.WAYPOINTS ? "Kliknij waypoint, żeby go edytować · B w grze – nowy waypoint"
                 : tab == Tab.LOOK && lookSub == 1 ? "Kliknij, żeby założyć albo zdjąć – zapisuje się na koncie (F5 – zobacz siebie)"
                 : tab == Tab.LOOK && lookSub == 2 ? "Kliknij niebo, żeby je ustawić – gra przeładuje zasoby"
@@ -599,6 +606,12 @@ public final class GuiController {
             Game g = VoidCore.game();
             return g.hasPlayer() ? Waypoints.here(g).size() + " w tym świecie" : "";
         }
+        if (tab == Tab.FRIENDS) {
+            int on = 0;
+            for (FriendChat.Friend f : FriendChat.friends) if (f.online) on++;
+            int un = FriendChat.unreadTotal();
+            return on + " online" + (un > 0 ? " · " + un + " nowych" : "");
+        }
         if (tab == Tab.AUTOTEXT) {
             int used = 0;
             for (String s : AutoText.TEXTS) if (s != null && !s.trim().isEmpty()) used++;
@@ -611,6 +624,8 @@ public final class GuiController {
         if (t == tab) return;
         tab = t;
         lastTab = t;
+        chatTyping = false;
+        if (t == Tab.FRIENDS) FriendChat.refreshSoon();
         scroll = 0;
         filter = 0;
         anims.put("scroll", 0f);
@@ -979,6 +994,7 @@ public final class GuiController {
         row = bindRow(g, mx, my, x, y + (h + gap) * row, w, h, row, "Klawisz: dodaj waypoint", "waypoint", Keybinds.waypoint, clipTop, clipBottom);
         row = bindRow(g, mx, my, x, y + (h + gap) * row, w, h, row, "Klawisz: koło emotek", "emote", Keybinds.emote, clipTop, clipBottom);
         row = bindRow(g, mx, my, x, y + (h + gap) * row, w, h, row, "Klawisz: kursor (Spotify)", "cursor", Keybinds.cursor, clipTop, clipBottom);
+        row = bindRow(g, mx, my, x, y + (h + gap) * row, w, h, row, "Klawisz: zapisz klip (30 s)", "clip", Keybinds.clip, clipTop, clipBottom);
         int bound = 0;
         for (Module m : Modules.all()) if (m.key != Keybinds.NONE) bound++;
         optionRow(g, mx, my, x, y + (h + gap) * row, w, h, row++, "Klawisze modułów", bound == 0 ? "w ustawieniach modułu" : bound + " ustawionych",
@@ -995,6 +1011,8 @@ public final class GuiController {
                 () -> SkinUploader.pickAndUpload(VoidCore.game()), clipTop, clipBottom, "Skin trafi na Twoje konto – zobaczysz go po ponownym wejściu na serwer");
         optionRow(g, mx, my, x, y + (h + gap) * row, w, h, row++, "Zrzuty ekranu", "Otwórz folder",
                 () -> Screenshots.openFolder(VoidCore.game()), clipTop, clipBottom, "Folder screenshots tego profilu");
+        optionRow(g, mx, my, x, y + (h + gap) * row, w, h, row++, "Klipy (ostatnie 30 s)", "Otwórz folder",
+                () -> dev.oneonly.voidclient.core.Clips.openFolder(VoidCore.game()), clipTop, clipBottom, "Klip zapiszesz klawiszem " + Keybinds.name(Keybinds.clip) + " – włącz Klipy w launcherze (Opcje)");
         optionRow(g, mx, my, x, y + (h + gap) * row, w, h, row++, "Pozycje HUD", "Resetuj",
                 () -> { for (HudModule m : Modules.hud()) m.reset(); }, clipTop, clipBottom, null);
         int ty = y + (h + gap) * row + 2;
@@ -1030,6 +1048,7 @@ public final class GuiController {
         else if ("waypoint".equals(binding)) Keybinds.waypoint = code;
         else if ("emote".equals(binding)) Keybinds.emote = code;
         else if ("cursor".equals(binding)) Keybinds.cursor = code;
+        else if ("clip".equals(binding)) Keybinds.clip = code;
         else if (binding != null && binding.startsWith("mod:")) {
             String mid = binding.substring(4);
             for (Module m : Modules.all()) if (m.id.equals(mid)) m.key = code;
@@ -1342,6 +1361,7 @@ public final class GuiController {
             cursorOnly = true;
             return;
         }
+        if (tab == Tab.FRIENDS) FriendChat.refreshSoon();
         if (pendingWheel) {
             pendingWheel = false;
             wheelOnly = true;
@@ -1630,6 +1650,124 @@ public final class GuiController {
         return true;
     }
 
+    // ───────────── Znajomi: czat (FriendChat) ─────────────
+
+    private boolean chatTyping;
+    private String chatInput = "";
+    private static volatile long chatShownAt;
+
+    /** Czy ktoś właśnie patrzy na rozmowę (wtedy nie powiadamiamy o jej wiadomościach). */
+    public static boolean chatVisible() { return System.currentTimeMillis() - chatShownAt < 600; }
+
+    /** Zawijanie tekstu do szerokości w (po słowach, za długie słowa tniemy). */
+    private static List<String> wrap(Gfx g, String s, int w) {
+        List<String> out = new java.util.ArrayList<>();
+        StringBuilder line = new StringBuilder();
+        for (String word : s.split(" ")) {
+            String test = line.length() == 0 ? word : line + " " + word;
+            if (tw(g, test) <= w) { line.setLength(0); line.append(test); continue; }
+            if (line.length() > 0) { out.add(line.toString()); line.setLength(0); }
+            while (tw(g, word) > w && word.length() > 1) {
+                int k = word.length();
+                while (k > 1 && tw(g, word.substring(0, k)) > w) k--;
+                out.add(word.substring(0, k));
+                word = word.substring(k);
+            }
+            line.append(word);
+        }
+        if (line.length() > 0) out.add(line.toString());
+        return out;
+    }
+
+    private int renderFriends(Gfx g, int mx, int my, int x, int w, int top, int bottom) {
+        chatShownAt = System.currentTimeMillis();
+        int listW = Math.min(120, w / 3);
+        List<FriendChat.Friend> fr = FriendChat.friends;
+        java.util.Map<String, Integer> un = FriendChat.unread;
+        // lista znajomych
+        int y = top;
+        if (fr.isEmpty()) {
+            String info = !FriendChat.loaded ? "Wczytywanie…" : !FriendChat.status.isEmpty() ? FriendChat.status : "Brak znajomych – dodasz ich w launcherze (Znajomi)";
+            int yy = top + 4;
+            for (String l : wrap(g, info, listW - 6)) { text(g, l, x, yy, MUTED, false); yy += 11; }
+        }
+        for (int i = 0; i < fr.size(); i++) {
+            FriendChat.Friend f = fr.get(i);
+            int ry = y + i * 24;
+            if (ry + 22 > bottom) break;
+            boolean sel = f.uuid.equals(FriendChat.with);
+            boolean hover = mx >= x && mx < x + listW && my >= ry && my < ry + 22;
+            float hv = anim("fr" + f.uuid, hover || sel ? 1 : 0, 14f);
+            round(g, x, ry, x + listW, ry + 22, 6, a(lerpColor(CARD, sel ? 0xFF2A1A4A : CARD_HOVER, hv)));
+            if (sel) roundOutline(g, x, ry, x + listW, ry + 22, 6, a(Theme.accent(200)));
+            int dot = f.playing ? 0xFFC084FC : f.online ? 0xFF86EFAC : 0xFF5B5470;
+            round(g, x + 6, ry + 8, x + 12, ry + 14, 3, a(dot));
+            Integer n = un.get(f.uuid);
+            int badgeW = n != null && n > 0 ? tw(g, n > 9 ? "9+" : String.valueOf(n)) + 8 : 0;
+            text(g, ellipsis(g, f.name, listW - 22 - badgeW), x + 17, ry + 7, TEXT, false);
+            if (badgeW > 0) {
+                round(g, x + listW - badgeW - 4, ry + 5, x + listW - 4, ry + 17, 6, a(0xFFF43F5E));
+                text(g, n > 9 ? "9+" : String.valueOf(n), x + listW - badgeW, ry + 7, 0xFFFFFFFF, false);
+            }
+            final String id = f.uuid;
+            hits.add(new Hit(x, ry, x + listW, ry + 22, () -> { FriendChat.open(id); chatTyping = true; },
+                    f.name + (f.playing ? " – gra w Minecrafta" : f.online ? " – online" : " – offline, przeczyta później")));
+        }
+        // rozmowa
+        int cx = x + listW + 8, cw = w - listW - 8;
+        round(g, cx, top, cx + cw, bottom, 8, a(0xFF0F0B18));
+        String with = FriendChat.with;
+        if (with == null) {
+            String hint = fr.isEmpty() ? "" : "Wybierz znajomego z listy";
+            text(g, hint, cx + (cw - tw(g, hint)) / 2, (top + bottom) / 2 - 4, DIM, false);
+            return bottom - top;
+        }
+        text(g, FriendChat.nameOf(with), cx + 8, top + 6, TEXT, false);
+        g.fill(cx + 6, top + 18, cx + cw - 6, top + 19, a(LINE));
+        int inH = 20, inY = bottom - inH - 6;
+        // wiadomości od dołu
+        int maxW = cw * 3 / 4;
+        int yy = inY - 6;
+        List<FriendChat.Msg> conv = FriendChat.conversation;
+        if (conv.isEmpty()) {
+            String e = "Napisz pierwszą wiadomość";
+            text(g, e, cx + (cw - tw(g, e)) / 2, (top + inY) / 2, DIM, false);
+        }
+        g.scissor(cx, top + 20, cx + cw, inY - 2);
+        for (int i = conv.size() - 1; i >= 0 && yy > top + 20; i--) {
+            FriendChat.Msg m = conv.get(i);
+            List<String> lines = wrap(g, m.body, maxW - 12);
+            int bw = 0;
+            for (String l : lines) bw = Math.max(bw, tw(g, l));
+            bw = Math.max(bw, tw(g, m.time)) + 12;
+            int bh = lines.size() * 10 + 15;
+            yy -= bh;
+            int bx = m.mine ? cx + cw - 8 - bw : cx + 8;
+            round(g, bx, yy, bx + bw, yy + bh - 3, 6, a(m.mine ? Theme.accent(220) : 0xFF231B33));
+            for (int k = 0; k < lines.size(); k++) text(g, lines.get(k), bx + 6, yy + 4 + k * 10, 0xFFFFFFFF, false);
+            text(g, m.time, bx + bw - 6 - tw(g, m.time), yy + bh - 12, m.mine ? 0xC0FFFFFF : DIM, false);
+            yy -= 4;
+        }
+        g.noScissor();
+        g.scissor(x - 3, top, x + w + 3, bottom);
+        // pole wpisywania
+        boolean hoverIn = mx >= cx + 6 && mx < cx + cw - 6 && my >= inY && my < inY + inH;
+        round(g, cx + 6, inY, cx + cw - 6, inY + inH, 6, a(chatTyping ? 0xFF2A1A4A : hoverIn ? CARD_HOVER : CARD));
+        roundOutline(g, cx + 6, inY, cx + cw - 6, inY + inH, 6, a(chatTyping ? Theme.accent(230) : LINE));
+        String st = FriendChat.status;
+        boolean ph = chatInput.isEmpty() && !chatTyping;
+        String fit = ph ? (st.isEmpty() ? "Kliknij i napisz wiadomość…" : st) : chatInput;
+        while (tw(g, fit) > cw - 30 && fit.length() > 1) fit = fit.substring(1);
+        text(g, fit, cx + 12, inY + 6, ph ? (st.isEmpty() ? DIM : 0xFFFDA4AF) : TEXT, false);
+        if (chatTyping && (System.currentTimeMillis() / 500) % 2 == 0) {
+            int cur = cx + 12 + (chatInput.isEmpty() ? 0 : tw(g, fit)) + 1;
+            g.fill(cur, inY + 5, cur + 1, inY + 15, a(TEXT));
+        }
+        if (!st.isEmpty() && !ph) text(g, st, cx + cw - 8 - tw(g, st), top + 6, 0xFFFDA4AF, false);
+        hits.add(new Hit(cx + 6, inY, cx + cw - 6, inY + inH, () -> chatTyping = true, "Enter – wyślij · Esc – przestań pisać"));
+        return bottom - top;
+    }
+
     // ───────────── Kosmetyki w grze (Wygląd → Kosmetyki) ─────────────
 
     private static int cosCat;
@@ -1652,8 +1790,9 @@ public final class GuiController {
         String cat = cats[cosCat];
         boolean emote = "emote".equals(cat);
         java.util.List<String[]> items = dev.oneonly.voidclient.core.cosmetic.CosmeticNames.list(cat);
-        String worn = emote ? null : "cape".equals(cat) ? Cosmetics.ownCape() : Cosmetics.ownWorn(java.util.Arrays.asList(Cosmetics.CATS3D).indexOf(cat));
-        int cellW = 62, cellH = 74, gap = 6;
+        boolean nametag = "nametag".equals(cat);
+        String worn = emote ? null : "cape".equals(cat) ? Cosmetics.ownCape() : nametag ? Cosmetics.ownNametag() : Cosmetics.ownWorn(java.util.Arrays.asList(Cosmetics.CATS3D).indexOf(cat));
+        int cellW = nametag ? 84 : 62, cellH = nametag ? 42 : 74, gap = 6;
         int cols = Math.max(1, (w + gap) / (cellW + gap));
         cellW = (w - gap * (cols - 1)) / cols;
         for (int i = 0; i < items.size(); i++) {
@@ -1666,7 +1805,20 @@ public final class GuiController {
             float hv = anim("ci" + cat + i, hover ? 1 : 0, 14f);
             round(g, cx, cy, cx + cellW, cy + cellH, 7, a(lerpColor(lerpColor(CARD, CARD_HOVER, hv), lerpColor(CARD, deep(), 0.3f), on ? 1 : 0), st));
             roundOutline(g, cx, cy, cx + cellW, cy + cellH, 7, a(on ? Theme.accent(230) : lerpColor(LINE, Theme.accent(120), hv), st));
-            if (st > 0.6f && !emote) g.image("voidclient:textures/cosmetics/thumb/" + cat + "_" + id + ".png", cx + (cellW - 44) / 2, cy + 4, 44, 51, 64, 74);
+            if (nametag) {
+                // podgląd: nazwa stylu w jego animowanych kolorach, na ciemnym pasku jak nad głową
+                String pv = ellipsis(g, name, cellW - 12);
+                int pw2 = g.width(pv), px2 = cx + (cellW - pw2) / 2, py2 = cy + 9;
+                g.fill(px2 - 3, py2 - 2, px2 + pw2 + 3, py2 + 10, a(0x50000000, st));
+                long now = System.currentTimeMillis();
+                int xx = px2;
+                for (int k = 0; k < pv.length(); k++) {
+                    String ch = String.valueOf(pv.charAt(k));
+                    g.text(ch, xx, py2, a(0xFF000000 | dev.oneonly.voidclient.core.Nametag.color(id, k, pv.length(), now), st), true);
+                    xx += g.width(ch);
+                }
+            }
+            if (st > 0.6f && !emote && !nametag) g.image("voidclient:textures/cosmetics/thumb/" + cat + "_" + id + ".png", cx + (cellW - 44) / 2, cy + 4, 44, 51, 64, 74);
             if (emote) {
                 int k = java.util.Arrays.asList(Cosmetics.slots).indexOf(id);
                 text(g, k >= 0 ? "pole " + (k + 1) : "", cx + 6, cy + 6, Theme.accent(), false, st);
@@ -1936,6 +2088,7 @@ public final class GuiController {
         if (wheelOnly && pickSlot >= 0) { pickSlot = -1; return true; }
         if (dialog) { closeDialog(); return true; }
         if (binding != null) { binding = null; return true; }
+        if (chatTyping) { chatTyping = false; return true; }
         if (editingWp != null) { finishWpEdit(); return true; }
         if (editingXyz != null) { editingXyz = null; return true; }
         if (editHud) {
@@ -1961,6 +2114,11 @@ public final class GuiController {
         if (wheelOnly) return true;
         if (dialog) return dialogChar(codepoint);
         if (binding != null) return true;
+        if (chatTyping) {
+            if (codepoint < 32 || codepoint == 127) return true;
+            if (chatInput.length() < FriendChat.MAX) chatInput += new String(Character.toChars(codepoint));
+            return true;
+        }
         if (editingXyz != null) {
             char ch = codepoint < 128 ? (char) codepoint : 0;
             String v = xyzFresh ? "" : xyzBuf[xyzField];
@@ -2014,6 +2172,23 @@ public final class GuiController {
             if (key == 256) binding = null;                                 // Esc – anuluj
             else if (key == 259 || key == 261) setBinding(Keybinds.NONE);    // Backspace / Delete – usuń
             else setBinding(key);
+            return true;
+        }
+        if (chatTyping) {
+            if (key == 259) {
+                if (!chatInput.isEmpty()) chatInput = (modifiers & 2) != 0 ? "" : chatInput.substring(0, chatInput.offsetByCodePoints(chatInput.length(), -1));
+            } else if (key == 257 || key == 335) {
+                if (!chatInput.trim().isEmpty()) { FriendChat.send(chatInput); chatInput = ""; }
+            } else if (key == 256) {
+                chatTyping = false;
+            } else if (key == 86 && (modifiers & 2) != 0) {
+                String clip;
+                try { clip = VoidCore.game().clipboard(); } catch (Throwable t) { clip = ""; }
+                if (clip != null) {
+                    String m = chatInput + clip.replace("\r", "").replace("\n", " ");
+                    chatInput = m.length() > FriendChat.MAX ? m.substring(0, FriendChat.MAX) : m;
+                }
+            }
             return true;
         }
         if (editingXyz != null) {

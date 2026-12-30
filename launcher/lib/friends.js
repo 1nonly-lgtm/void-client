@@ -43,4 +43,9 @@ const reset = () => { token = null; };
 // Kosmetyki na koncie (backend/cosmetics.sql) – widzą je inni gracze Void Client w grze.
 const saveCosmetics = async data => rpc('void_cosmetics_set', { p_token: await tok(), p_data: data });
 
-module.exports = { heartbeat, list, add, remove, reset, saveCosmetics };
+// Czat ze znajomymi (backend/chat.sql) – tylko wzajemni znajomi, maks. 300 znaków.
+const msgSend = async (uuid, body) => rpc('void_msg_send', { p_token: await tok(), p_to: uuid, p_body: String(body || '').slice(0, 300) });
+const msgList = async (uuid, after) => (await rpc('void_msg_list', { p_token: await tok(), p_with: uuid, p_after: after || 0 })) || [];
+const msgInbox = async () => (await rpc('void_msg_inbox', { p_token: await tok() })) || [];
+
+module.exports = { heartbeat, list, add, remove, reset, saveCosmetics, msgSend, msgList, msgInbox };
