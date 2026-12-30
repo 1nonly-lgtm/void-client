@@ -47,6 +47,10 @@ public final class Config {
         boolean enabled;
         Integer x;
         Integer y;
+        /** Kotwica pozycji (patrz HudModule) – dzięki niej elementy nie uciekają przy zmianie skali GUI. */
+        Integer ax, ay, ox, oy;
+        /** Własny klawisz modułu (Keybinds: klawisz albo 1000 + przycisk myszy). */
+        Integer key;
     }
 
     private Config() {}
@@ -100,10 +104,14 @@ public final class Config {
                 Entry e = d.modules.get(m.id);
                 if (e == null) continue;
                 m.setEnabled(e.enabled);
+                if (e.key != null) m.key = e.key;
                 if (m instanceof HudModule) {
                     HudModule h = (HudModule) m;
                     if (e.x != null) h.x = e.x;
                     if (e.y != null) h.y = e.y;
+                    if (e.ax != null && e.ay != null && e.ox != null && e.oy != null && e.x != null && e.x != HudModule.AUTO) {
+                        h.ax = e.ax; h.ay = e.ay; h.ox = e.ox; h.oy = e.oy;
+                    }
                 }
             }
         } catch (Exception ex) {
@@ -143,10 +151,12 @@ public final class Config {
         for (Module m : Modules.all()) {
             Entry e = new Entry();
             e.enabled = m.savedEnabled();
+            if (m.key != Keybinds.NONE) e.key = m.key;
             if (m instanceof HudModule) {
                 HudModule hm = (HudModule) m;
                 e.x = hm.atAuto() ? HudModule.AUTO : hm.x;
                 e.y = ((HudModule) m).y;
+                if (!hm.atAuto() && hm.ax >= 0 && hm.ay >= 0) { e.ax = hm.ax; e.ay = hm.ay; e.ox = hm.ox; e.oy = hm.oy; }
             }
             d.modules.put(m.id, e);
         }

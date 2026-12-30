@@ -16,7 +16,9 @@ const settings = require('./lib/settings');
 const DISCORD_APP_ID = '1569289556715634694';
 let win = null;
 let tray = null;
-let running = null; // { proc, profile, mc, since }
+let running = null; // najnowsza gra: { proc, profile, mc, since } – od niej status Discorda
+const games = new Map(); // wszystkie uruchomione gry (Opcje → Kilka gier naraz)
+let gameSeq = 0;
 
 function lazy(name) {
   return require('./lib/' + name);
@@ -165,6 +167,8 @@ ipcMain.on('win:close', () => { if (settings.get().quickStart && win) win.close(
 ipcMain.handle('versions:list', () => lazy('game').listVersions());
 
 ipcMain.handle('auth:login', async () => { const a = await lazy('auth').login(); lazy('friends').reset(); setTimeout(friendsTick, 500); return a; });
+ipcMain.handle('auth:loginAlt', () => lazy('auth').loginAlt());
+ipcMain.handle('auth:removeAlt', (_, uuid) => { lazy('auth').removeAlt(String(uuid || '')); return settings.publicView(); });
 ipcMain.handle('auth:logout', () => { lazy('auth').logout(); lazy('friends').reset(); setTimeout(friendsTick, 100); });
 ipcMain.handle('skin:get', () => {
   const acc = settings.get().account;
@@ -225,13 +229,19 @@ ipcMain.handle('local:add', (_, { profileId, paths }) => {
 });
 ipcMain.handle('modrinth:remove', (_, { projectId, profileId }) => lazy('modrinth').remove(projectId, lazy('game').instanceDir(profileId)));
 
-ipcMain.handle('game:launch', async (_, profileId) => {
-  if (running) throw new Error('Gra już działa');
+ipcMain.handle('game:launch', async (_, arg) => {
   const s = settings.get();
+  const profileId = typeof arg === 'string' ? arg : arg && arg.profileId;
+  const account = arg && typeof arg === 'object' && typeof arg.account === 'string' ? arg.account : null;
+  if (games.size && !s.multiGame) throw new Error('Gra już działa. Kilka gier naraz włączysz w Opcjach.');
+  if (games.size >= 4) throw new Error('Naraz mogą działać maksymalnie 4 gry');
   const profile = profileById(profileId);
+  const first = games.size === 0;
   const emit = d => send('game:progress', d);
+  const g = { profile, status: {} }; // ta gra – jej status czytamy z jej logu
   const { proc, mc } = await lazy('game').launch(profile, s, emit, line => {
-    if (!running) return;
+    const running = g; // zmienna lokalna: status tej konkretnej gry
+    if (!running.proc) return;
     // Mod Void Client co 5 s wypisuje: [VoidStatus] srv=<adres|sp|mp|> fps=<liczba>
     let m = /\[VoidStatus\] srv=(\S*) fps=(\d+)/.exec(line);
     if (m) {
@@ -255,23 +265,32 @@ ipcMain.handle('game:launch', async (_, profileId) => {
     os.setPriority(proc.pid, os.constants.priority.PRIORITY_ABOVE_NORMAL);
   } catch { /* brak uprawnień – gra działa normalnie */ }
 
-  running = { proc, profile, mc, since: Date.now(), status: {} };
-  if (settings.get().spotify !== false) try { lazy('media').start(); } catch (e) { console.warn('Spotify:', e.message); }
-  send('game:state', { state: 'running', since: running.since });
+  Object.assign(g, { proc, mc, since: Date.now(), account: account || (s.account && s.account.uuid) || null });
+  const gid = ++gameSeq;
+  games.set(gid, g);
+  running = g;
+  if (first && settings.get().spotify !== false) try { lazy('media').start(); } catch (e) { console.warn('Spotify:', e.message); }
+  send('game:state', { state: 'running', since: games.values().next().value.since, count: games.size });
   discordUpdate();
   setTimeout(friendsTick, 1000);
 
-  if (s.afterLaunch === 'hide') hideToTray();
-  else if (s.afterLaunch === 'close') setTimeout(() => app.quit(), 1500);
+  if (first && s.afterLaunch === 'hide') hideToTray();
+  else if (first && s.afterLaunch === 'close' && !s.multiGame) setTimeout(() => app.quit(), 1500);
 
   const launchedAt = Date.now();
   proc.on('close', code => {
-    running = null;
-    try { lazy('media').stop(); } catch { /* ignore */ }
+    games.delete(gid);
+    running = [...games.values()].pop() || null;
     let crash = null;
     if (code && code !== 0) {
       try { crash = lazy('crash').analyze(lazy('game').instanceDir(profile.id), launchedAt); } catch (e) { console.warn('Crash:', e.message); }
     }
+    if (running) { // inne gry dalej działają
+      send('game:state', { state: 'running', since: games.values().next().value.since, count: games.size, code, crash, profileId: profile.id });
+      discordUpdate();
+      return;
+    }
+    try { lazy('media').stop(); } catch { /* ignore */ }
     send('game:state', { state: 'closed', code, crash, profileId: profile.id });
     discordUpdate();
     setTimeout(friendsTick, 1000);

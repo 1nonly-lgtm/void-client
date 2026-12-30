@@ -32,6 +32,26 @@ function friendly(err) {
   return new Error('Logowanie nie powiodło się: ' + msg);
 }
 
+/** Dodatkowe konto do kolejnej gry (Opcje → Kilka gier naraz). */
+async function loginAlt() {
+  try {
+    const xbox = await manager().launch('electron', { width: 520, height: 680, resizable: false, title: 'Void Client – drugie konto Microsoft' });
+    const mc = await xbox.getMinecraft();
+    const s = settings.get();
+    if (s.account && s.account.uuid === mc.profile.id) throw new Error('To jest Twoje główne konto – zaloguj się innym');
+    const alt = { name: mc.profile.name, uuid: mc.profile.id, refresh: encrypt(xbox.save()) };
+    settings.setAlts([...(s.alts || []).filter(a => a.uuid !== alt.uuid), alt]);
+    return { name: alt.name, uuid: alt.uuid };
+  } catch (e) {
+    if (/główne konto/.test(e.message || '')) throw e;
+    throw friendly(e);
+  }
+}
+
+function removeAlt(uuid) {
+  settings.setAlts((settings.get().alts || []).filter(a => a.uuid !== uuid));
+}
+
 async function login() {
   try {
     const xbox = await manager().launch('electron', { width: 520, height: 680, resizable: false, title: 'Void Client – logowanie Microsoft' });
@@ -47,13 +67,17 @@ function logout() {
 }
 
 /** Zwraca dane logowania dla minecraft-launcher-core, odświeżając token. */
-async function getLaunchAuth() {
-  const acc = settings.get().account;
+async function getLaunchAuth(uuid) {
+  const s = settings.get();
+  const alt = uuid && (!s.account || uuid !== s.account.uuid) ? (s.alts || []).find(a => a.uuid === uuid) : null;
+  if (uuid && !alt && (!s.account || uuid !== s.account.uuid)) throw new Error('Nie ma już tego konta – dodaj je ponownie w Opcjach');
+  const acc = alt || s.account;
   if (!acc || !acc.refresh) throw new Error('Najpierw zaloguj się kontem Microsoft (prawy górny róg)');
   try {
     const xbox = await manager().refresh(decrypt(acc.refresh));
     const mc = await xbox.getMinecraft();
-    remember(xbox, mc);
+    if (alt) settings.setAlts((settings.get().alts || []).map(a => a.uuid === alt.uuid ? { name: mc.profile.name, uuid: mc.profile.id, refresh: encrypt(xbox.save()) } : a));
+    else remember(xbox, mc);
     return mc.mclc();
   } catch (e) {
     throw new Error('Sesja wygasła – zaloguj się ponownie. (' + (e.message || e) + ')');
@@ -66,4 +90,4 @@ async function getAccessToken() {
   return auth.access_token;
 }
 
-module.exports = { login, logout, getLaunchAuth, getAccessToken };
+module.exports = { login, loginAlt, removeAlt, logout, getLaunchAuth, getAccessToken };

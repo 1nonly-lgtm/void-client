@@ -699,6 +699,7 @@ public final class GuiController {
         }
         yy += 6;
         yy = settingToggle(g, mx, my, ix, yy, iw, "Włączony", m.isEnabled(), () -> { if (m.available()) m.toggle(); });
+        yy = settingBind(g, ix, yy, iw, m);
 
         if (m == Modules.SPOTIFY) {
             text(g, "Wygląd", ix, yy + 2, MUTED, false);
@@ -777,7 +778,7 @@ public final class GuiController {
             }
             if (hm.draggable()) {
                 yy = settingButton(g, mx, my, ix, yy, iw, "Przesuń na ekranie", () -> { editHud = true; editing = -1; });
-                settingButton(g, mx, my, ix, yy, iw, "Wróć na miejsce", () -> { hm.x = hm.defaultX; hm.y = hm.defaultY; Config.save(); });
+                settingButton(g, mx, my, ix, yy, iw, "Wróć na miejsce", () -> { hm.reset(); Config.save(); });
             }
         } else if (m == Modules.TNT) {
             settingToggle(g, mx, my, ix, yy, iw, "Promień wybuchu", Modules.TNT.radius, () -> Modules.TNT.radius = !Modules.TNT.radius);
@@ -802,6 +803,23 @@ public final class GuiController {
         text(g, label, x, y + 3, TEXT, false);
         toggle(g, x + w - 20, y + 1, on, 1f);
         hits.add(new Hit(x - 2, y - 2, x + w + 2, y + 15, () -> { action.run(); Config.save(); }, null));
+        return y + 18;
+    }
+
+    /** Klawisz włącz/wyłącz modułu – klawiatura albo przycisk myszy (środkowy, boczne). */
+    private int settingBind(Gfx g, int x, int y, int w, Module m) {
+        String id = "mod:" + m.id;
+        boolean waiting = id.equals(binding);
+        boolean blink = (System.currentTimeMillis() / 400) % 2 == 0;
+        String v = waiting ? (blink ? "Wciśnij…" : " ") : (m.key == Keybinds.NONE ? "brak" : Keybinds.name(m.key));
+        text(g, "Klawisz", x, y + 3, TEXT, false);
+        String vt = ellipsis(g, v, w / 2);
+        int vw = tw(g, vt) + 12, bx = x + w - vw;
+        round(g, bx, y, x + w, y + 14, 5, a(waiting ? Theme.accent(110) : 0x14FFFFFF));
+        if (waiting) roundOutline(g, bx, y, x + w, y + 14, 5, a(Theme.accent(255)));
+        text(g, vt, bx + 6, y + 3, waiting ? 0xFFFFFFFF : MUTED, false);
+        hits.add(new Hit(x - 2, y - 2, x + w + 2, y + 16, () -> { binding = id; editing = -1; finishWpEdit(); },
+                "Kliknij i wciśnij klawisz albo przycisk myszy (środkowy, boczne). Backspace – usuń"));
         return y + 18;
     }
 
@@ -961,6 +979,10 @@ public final class GuiController {
         row = bindRow(g, mx, my, x, y + (h + gap) * row, w, h, row, "Klawisz: dodaj waypoint", "waypoint", Keybinds.waypoint, clipTop, clipBottom);
         row = bindRow(g, mx, my, x, y + (h + gap) * row, w, h, row, "Klawisz: koło emotek", "emote", Keybinds.emote, clipTop, clipBottom);
         row = bindRow(g, mx, my, x, y + (h + gap) * row, w, h, row, "Klawisz: kursor (Spotify)", "cursor", Keybinds.cursor, clipTop, clipBottom);
+        int bound = 0;
+        for (Module m : Modules.all()) if (m.key != Keybinds.NONE) bound++;
+        optionRow(g, mx, my, x, y + (h + gap) * row, w, h, row++, "Klawisze modułów", bound == 0 ? "w ustawieniach modułu" : bound + " ustawionych",
+                () -> {}, clipTop, clipBottom, "Każdy moduł ma w swoich ustawieniach pole Klawisz – działa też środkowy i boczne przyciski myszy");
         optionRow(g, mx, my, x, y + (h + gap) * row, w, h, row++, "Kolor akcentu", Theme.accentName(),
                 () -> Theme.accentIndex = (Theme.accentIndex + 1) % Theme.ACCENTS.length, clipTop, clipBottom, null);
         optionRow(g, mx, my, x, y + (h + gap) * row, w, h, row++, "Tło elementów HUD", Theme.hudBackground ? "Włączone" : "Wyłączone",
@@ -974,7 +996,7 @@ public final class GuiController {
         optionRow(g, mx, my, x, y + (h + gap) * row, w, h, row++, "Zrzuty ekranu", "Otwórz folder",
                 () -> Screenshots.openFolder(VoidCore.game()), clipTop, clipBottom, "Folder screenshots tego profilu");
         optionRow(g, mx, my, x, y + (h + gap) * row, w, h, row++, "Pozycje HUD", "Resetuj",
-                () -> { for (HudModule m : Modules.hud()) { m.x = m.defaultX; m.y = m.defaultY; } }, clipTop, clipBottom, null);
+                () -> { for (HudModule m : Modules.hud()) m.reset(); }, clipTop, clipBottom, null);
         int ty = y + (h + gap) * row + 2;
         if (!fpsStatus.isEmpty()) { text(g, cut(g, fpsStatus, w), x, ty, Theme.accent(), false); ty += 11; }
         String st = SkinUploader.status;
@@ -987,7 +1009,7 @@ public final class GuiController {
     private int bindRow(Gfx g, int mx, int my, int x, int y, int w, int h, int row, String label, String id, int code, int clipTop, int clipBottom) {
         boolean waiting = id.equals(binding);
         boolean blink = (System.currentTimeMillis() / 400) % 2 == 0;
-        String value = waiting ? (blink ? "Wciśnij klawisz…" : "") : Keybinds.name(code);
+        String value = waiting ? (blink ? "Wciśnij klawisz lub przycisk myszy…" : "") : Keybinds.name(code);
         if (waiting && value.isEmpty()) value = " ";
         optionRow(g, mx, my, x, y, w, h, row, label, value, () -> {
             binding = id;
@@ -1008,6 +1030,10 @@ public final class GuiController {
         else if ("waypoint".equals(binding)) Keybinds.waypoint = code;
         else if ("emote".equals(binding)) Keybinds.emote = code;
         else if ("cursor".equals(binding)) Keybinds.cursor = code;
+        else if (binding != null && binding.startsWith("mod:")) {
+            String mid = binding.substring(4);
+            for (Module m : Modules.all()) if (m.id.equals(mid)) m.key = code;
+        }
         binding = null;
         Config.save();
     }
@@ -1882,6 +1908,7 @@ public final class GuiController {
         if (Math.abs(ny + h - height) <= 4) ny = height - h;
         dragging.x = nx;
         dragging.y = ny;
+        dragging.placed(lastGfx, width, height);
         dragging.clamp(lastGfx, width, height);
         return true;
     }

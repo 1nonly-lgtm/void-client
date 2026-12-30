@@ -35,14 +35,57 @@ public abstract class HudModule extends Module {
     /** Czy element stoi tam, gdzie domyślnie (nikt go nie przesunął). */
     public boolean atAuto() { return x == autoX && y == autoY; }
 
+    /*
+     * Kotwica pozycji: przy której krawędzi (albo przy środku) stoi element i jak daleko od niej.
+     * Dzięki temu po zmianie skali GUI (1/2/3/4) albo rozmiaru okna element zostaje „w tym samym miejscu”
+     * zamiast uciekać na środek: pozycja w pikselach jest liczona od nowa z kotwicy, a dociśnięcie do
+     * krawędzi małego ekranu nie niszczy już zapamiętanego miejsca.
+     * ax/ay: 0 = lewo/góra, 1 = środek, 2 = prawo/dół, -1 = brak (element na domyślnym miejscu).
+     */
+    public int ax = -1, ay = -1, ox, oy;
+
+    private static int fromAnchor(int a, int o, int screen, int size) {
+        if (a == 0) return o;
+        if (a == 2) return screen - size - o;
+        return screen / 2 + o - size / 2;
+    }
+
+    /** Zapamiętuje kotwicę z obecnego x/y – wołane po przeciągnięciu elementu. */
+    public void placed(Gfx g, int screenW, int screenH) {
+        int w = width(g), h = height(g);
+        int cx = x + w / 2, cy = y + h / 2;
+        if (cx < screenW / 3) { ax = 0; ox = x; }
+        else if (cx > screenW * 2 / 3) { ax = 2; ox = screenW - x - w; }
+        else { ax = 1; ox = cx - screenW / 2; }
+        if (cy < screenH / 3) { ay = 0; oy = y; }
+        else if (cy > screenH * 2 / 3) { ay = 2; oy = screenH - y - h; }
+        else { ay = 1; oy = cy - screenH / 2; }
+    }
+
+    /** Powrót na miejsce domyślne. */
+    public void reset() {
+        x = defaultX;
+        y = defaultY;
+        ax = ay = -1;
+        autoX = autoY = AUTO;
+    }
+
     public void clamp(Gfx g, int screenW, int screenH) {
-        int[] d = autoPos(g, screenW, screenH);
-        if (d != null && (x == AUTO || atAuto())) {
-            x = autoX = d[0];
-            y = autoY = d[1];
+        int w = width(g), h = height(g);
+        if (ax >= 0 && ay >= 0) {
+            x = fromAnchor(ax, ox, screenW, w);
+            y = fromAnchor(ay, oy, screenH, h);
+        } else {
+            int[] d = autoPos(g, screenW, screenH);
+            if (d != null && (x == AUTO || atAuto())) {
+                x = autoX = d[0];
+                y = autoY = d[1];
+            } else if (d == null || x != AUTO) {
+                placed(g, screenW, screenH); // stary config albo stałe miejsce domyślne – od teraz z kotwicą
+            }
         }
-        x = Math.max(0, Math.min(x, screenW - width(g)));
-        y = Math.max(0, Math.min(y, screenH - height(g)));
+        x = Math.max(0, Math.min(x, screenW - w));
+        y = Math.max(0, Math.min(y, screenH - h));
     }
 
     protected void box(Gfx g, int w, int h) {

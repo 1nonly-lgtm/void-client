@@ -174,6 +174,15 @@ body.anim .bar div { animation: barMove 1.4s linear infinite; }
 .running svg { width: 26px; height: 26px; color: #4ade80; flex: none; }
 .running b { display: block; font-size: 14px; }
 .running small { font-size: 12px; color: var(--mut); }
+.running { flex-wrap: wrap; }
+.running > div:not(.more) { flex: 1; }
+.running .more { flex-basis: 100%; margin-left: 38px; display: flex; gap: 8px; align-items: center; }
+.running .more.hidden { display: none; }
+.running .more select { height: 38px; max-width: 150px; padding: 0 10px; border-radius: 10px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .14); color: var(--ink); font-size: 12.5px; }
+.alts { display: flex; flex-wrap: wrap; gap: 8px; }
+.alts span { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 6px 0 12px; border-radius: 10px; background: rgba(139, 92, 246, .14); border: 1px solid rgba(167, 139, 250, .35); font-size: 12.5px; font-weight: 600; }
+.alts button { width: 24px; height: 24px; border: 0; border-radius: 7px; background: rgba(255, 255, 255, .08); color: var(--mut); line-height: 1; }
+.alts button:hover { background: rgba(248, 113, 113, .25); color: #fff; }
 .error { max-width: 480px; padding: 12px 14px; border-radius: 12px; background: rgba(225, 29, 72, .12); border: 1px solid rgba(251, 113, 133, .45); color: #fecdd3; font-size: 13px; user-select: text; }
 .crash { display: flex; gap: 12px; max-width: 520px; padding: 14px 16px; border-radius: 14px; background: linear-gradient(90deg, rgba(225, 29, 72, .16), rgba(139, 92, 246, .08)); border: 1px solid rgba(251, 113, 133, .5); animation: up .4s var(--ease) both; }
 .crash-ico svg { width: 26px; height: 26px; color: #fb7185; }

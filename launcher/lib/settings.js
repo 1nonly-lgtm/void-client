@@ -32,6 +32,8 @@ const DEFAULTS = {
   itemPhysics: true, // fizyka przedmiotów – ItemPhysic Lite z Modrinth
   quickStart: false, // launcher startuje z Windows w tle i otwiera się od razu
   fastBoot: true, // szybszy start gry (pamięć podręczna klas Javy)
+  multiGame: false, // kilka gier Minecraft naraz (np. na drugim koncie)
+  alts: [], // dodatkowe konta Microsoft do kolejnych gier: [{ name, uuid, refresh }]
   cosmetics: { cape: null, wings: null, hat: null, pet: null, fx: null }, // zapis kosmetyków
   emoteSlots: [], // 24 sloty koła emotek (3 strony × 8)
   account: null // { name, uuid, refresh }
@@ -72,13 +74,17 @@ function get() {
 /** Wersja bez tokenów – tylko to trafia do okna. */
 function publicView() {
   const d = get();
-  return { ...d, account: d.account ? { name: d.account.name, uuid: d.account.uuid } : null };
+  return {
+    ...d,
+    account: d.account ? { name: d.account.name, uuid: d.account.uuid } : null,
+    alts: (Array.isArray(d.alts) ? d.alts : []).map(a => ({ name: a.name, uuid: a.uuid }))
+  };
 }
 
 function update(patch) {
   const d = get();
   for (const [k, v] of Object.entries(patch || {})) {
-    if (k === 'account') continue; // konto zmienia tylko moduł logowania
+    if (k === 'account' || k === 'alts') continue; // konta zmienia tylko moduł logowania
     if (k in DEFAULTS) d[k] = v;
   }
   scheduleSave();
@@ -87,6 +93,11 @@ function update(patch) {
 
 function setAccount(account) {
   get().account = account;
+  saveNow();
+}
+
+function setAlts(list) {
+  get().alts = Array.isArray(list) ? list.slice(0, 5) : [];
   saveNow();
 }
 
@@ -124,4 +135,4 @@ function importStableNow() {
   return d.profiles.map(p => p.id);
 }
 
-module.exports = { get, publicView, update, setAccount, saveNow, importStableNow };
+module.exports = { get, publicView, update, setAccount, setAlts, saveNow, importStableNow };

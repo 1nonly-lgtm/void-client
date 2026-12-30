@@ -49,6 +49,16 @@ public final class VoidCore {
             Tps.reset();
             return;
         }
+        // własne klawisze modułów – klawiatura albo przyciski myszy (środkowy, boczne)
+        for (Module m : Modules.all()) {
+            if (m.key == Keybinds.NONE) continue;
+            boolean p = Keybinds.pressed("mod:" + m.id, m.key);
+            if (p && !typing && m.available()) {
+                m.toggle();
+                Config.save();
+                toast(m.name + (m.isEnabled() ? ": włączony" : ": wyłączony"));
+            }
+        }
         if (addWp && !typing && Modules.WAYPOINTS.isEnabled()) {
             // B otwiera okno nowego waypointu (nazwa, kordy, kolor, styl) zamiast zapisywać od razu
             dev.oneonly.voidclient.core.gui.GuiController.requestWaypointDialog(null);
@@ -88,6 +98,27 @@ public final class VoidCore {
     }
 
     /** Rysowanie HUD (co klatkę). */
+    private static String toastText;
+    private static long toastAt;
+
+    /** Krótki napis na środku u góry ekranu (np. po przełączeniu modułu klawiszem). */
+    public static void toast(String text) {
+        toastText = text;
+        toastAt = System.currentTimeMillis();
+    }
+
+    private static void drawToast(Gfx g, int screenW, int screenH) {
+        String t = toastText;
+        if (t == null) return;
+        long age = System.currentTimeMillis() - toastAt;
+        if (age > 1500) { toastText = null; return; }
+        int alpha = (int) (255 * Math.min(1f, (1500 - age) / 300f));
+        if (alpha < 12) return;
+        int w = g.width(t) + 14, x = (screenW - w) / 2, y = screenH / 5;
+        g.fill(x, y, x + w, y + 15, (alpha * 0xA0 / 255) << 24);
+        g.text(t, x + 7, y + 4, (alpha << 24) | 0xFFFFFF, Theme.textShadow);
+    }
+
     public static void renderHud(Gfx g, int screenW, int screenH) {
         CpsTracker.poll(game.leftMouse(), game.rightMouse());
         try { Modules.ZOOM.frame(game); } catch (Throwable ignored) {}
@@ -106,6 +137,7 @@ public final class VoidCore {
             }
         }
         if (Modules.WATERMARK.isEnabled() && !game.screenOpen()) Modules.Watermark.draw(g, screenH);
+        try { drawToast(g, screenW, screenH); } catch (Throwable ignored) {}
         if (customCrosshair()) Look.drawCrosshair(g, screenW, screenH);
         Modules.ZOOM.hud(g, screenW, screenH);
     }

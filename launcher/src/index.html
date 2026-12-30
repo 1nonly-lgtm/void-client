@@ -64,7 +64,8 @@
         </div>
         <div class="running hidden" id="runBox">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
-          <div><b>Gra uruchomiona · <span class="accent" id="runTime">00:00</span></b><small>Launcher czeka w tle – nic nie ścina.</small></div>
+          <div><b>Gra uruchomiona<span id="runCount"></span> · <span class="accent" id="runTime">00:00</span></b><small>Launcher czeka w tle – nic nie ścina.</small></div>
+          <div class="more hidden" id="moreBox"><select id="moreAcc" aria-label="Konto do kolejnej gry"></select><button type="button" class="ghost" id="moreBtn">Kolejna gra</button></div>
         </div>
         <div class="error hidden" id="errBox" role="alert"></div>
         <div class="crash hidden" id="crashBox" role="alert">
@@ -214,6 +215,9 @@
         <div class="opt a toggle-row sub"><div><b>FPS w statusie</b><small>Np. „… · 240 FPS”</small></div><button type="button" class="switch" data-key="discordFps" aria-label="FPS w statusie"></button></div>
         <div class="opt a"><div><b>Dźwięki launchera</b><small>Kliknięcia, przełączniki i dźwięk startu gry</small></div><button type="button" class="switch" data-key="sounds" aria-label="Dźwięki launchera"></button></div>
         <div class="opt a"><div><b>Animacje w launcherze</b><small>Wyłącz na słabszym komputerze</small></div><button type="button" class="switch" data-key="animations" aria-label="Animacje w launcherze"></button></div>
+        <div class="opt a"><div><b>Kilka gier naraz <i class="nw2">nowe</i></b><small>Kolejna gra (np. na drugim koncie) bez zamykania pierwszej</small></div><button type="button" class="switch" data-key="multiGame" aria-label="Kilka gier naraz"></button></div>
+        <div class="opt a" id="altOpt"><div><b>Konta do kolejnych gier</b><small id="altInfo">Na tym samym koncie serwer wyrzuci pierwszą grę</small></div><button type="button" class="ghost" id="altAdd">Dodaj konto</button></div>
+        <div class="opt a col2 hidden" id="altRow"><div><b>Dodane konta</b></div><div class="alts" id="altList"></div></div>
         <div class="opt a col2">
           <div><b>Po uruchomieniu gry</b></div>
           <div class="pills seg" data-key="afterLaunch">

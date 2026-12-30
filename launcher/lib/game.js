@@ -196,7 +196,16 @@ function syncVoidMod(dir, enabled, mc) {
     return false;
   }
   fs.mkdirSync(path.dirname(dest), { recursive: true });
-  fs.copyFileSync(src, dest); // mały plik – kopiowanie zawsze, żeby pasował do wybranej wersji
+  // mały plik – kopiujemy, gdy się różni (druga gra z tego samego profilu ma ten plik otwarty i Windows nie da go nadpisać)
+  try {
+    if (exists(dest) && fs.readFileSync(dest).equals(fs.readFileSync(src))) return true;
+  } catch { /* porównanie się nie udało – kopiujemy */ }
+  try {
+    fs.copyFileSync(src, dest);
+  } catch (e) {
+    if (!exists(dest)) throw e;
+    console.warn('Mod Void Client w użyciu – zostaje obecny plik:', e.message);
+  }
   return true;
 }
 
@@ -259,9 +268,9 @@ function applyFpsPreset(dir, preset = 'balanced') {
   }
 }
 
-async function launch(profile, s, emit, onLine) {
+async function launch(profile, s, emit, onLine, opts = {}) {
   emit({ text: 'Logowanie…' });
-  const authorization = await require('./auth').getLaunchAuth();
+  const authorization = await require('./auth').getLaunchAuth(opts.account || null);
 
   const mc = await resolveMc(profile.mc);
   emit({ text: 'Sprawdzanie wersji ' + mc + '…' });

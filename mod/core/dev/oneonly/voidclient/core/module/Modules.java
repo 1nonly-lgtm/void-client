@@ -606,7 +606,8 @@ public final class Modules {
     }
 
     public static final class Direction extends HudModule {
-        private static final String[] NAMES = {"Południe", "Pd-Zach.", "Zachód", "Pn-Zach.", "Północ", "Pn-Wsch.", "Wschód", "Pd-Wsch."};
+        private static final String[] NAMES = {"S", "SW", "W", "NW", "N", "NE", "E", "SE"}; // jak w innych klientach: N/E/S/W
+        private static final String[] AXIS = {"+Z", "+Z -X", "-X", "-X -Z", "-Z", "-Z +X", "+X", "+X +Z"};
         private String a = "", b = "";
 
         Direction() { super("direction", "Kierunek i biom", "Strona świata, kąt i biom, w którym stoisz", false, 4, 240); }
@@ -619,7 +620,8 @@ public final class Modules {
         public void render(Gfx g, Game game) {
             if (!game.hasPlayer()) return;
             float yaw = ((game.playerYaw() % 360) + 360) % 360;
-            a = NAMES[Math.round(yaw / 45f) % 8] + " " + Math.round(yaw) + "°";
+            int k = Math.round(yaw / 45f) % 8;
+            a = NAMES[k] + "  " + AXIS[k] + "  " + Math.round(yaw) + "°";
             try { b = game.biome(); } catch (Throwable t) { b = ""; }
             box(g, width(g), height(g));
             g.text(a, x + 4, y + 3, Theme.accent(), Theme.textShadow);
@@ -704,6 +706,12 @@ public final class Modules {
             defX = sw - width(g) - 1;
             defY = sh / 2 - height(g) / 2;
             return new int[]{defX, defY};
+        }
+
+        /** Miejsce scoreboardu z gry zależy od rozmiaru ekranu – odświeżamy je przy każdej klatce, bo przesunięcie liczymy od niego. */
+        @Override public void clamp(Gfx g, int sw, int sh) {
+            autoPos(g, sw, sh);
+            super.clamp(g, sw, sh);
         }
 
         @Override public boolean available() {

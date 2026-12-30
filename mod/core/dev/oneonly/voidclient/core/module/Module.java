@@ -17,6 +17,8 @@ public abstract class Module {
     public final String description;
     public final Category category;
     private boolean enabled;
+    /** Własny klawisz włącz/wyłącz modułu (klawiatura albo przycisk myszy, patrz Keybinds); -1 = brak. */
+    public int key = -1;
 
     protected Module(String id, String name, String description, Category category, boolean defaultEnabled) {
         this.id = id;

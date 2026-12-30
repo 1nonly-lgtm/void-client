@@ -255,10 +255,75 @@ window.api.onProgress(d => {
   }
 });
 
+// ───────── Kilka gier naraz ─────────
+
+let gameCount = 0;
+
+function renderAlts() {
+  const alts = Array.isArray(S.alts) ? S.alts : [];
+  $('altOpt').classList.toggle('off', !S.multiGame);
+  $('altRow').classList.toggle('hidden', !alts.length);
+  $('altInfo').textContent = alts.length ? `${alts.length} ${alts.length === 1 ? 'konto' : 'konta'} do kolejnych gier` : 'Na tym samym koncie serwer wyrzuci pierwszą grę';
+  const list = $('altList');
+  list.replaceChildren();
+  for (const a of alts) {
+    const chip = document.createElement('span');
+    chip.append(a.name);
+    const x = document.createElement('button');
+    x.type = 'button';
+    x.textContent = '×';
+    x.setAttribute('aria-label', 'Usuń konto ' + a.name);
+    x.onclick = async () => { Object.assign(S, await window.api.removeAlt(a.uuid)); renderAlts(); };
+    chip.append(x);
+    list.append(chip);
+  }
+  // wybór konta przy „Kolejna gra”
+  const sel = $('moreAcc');
+  const prev = sel.value;
+  sel.replaceChildren();
+  for (const a of [S.account, ...alts].filter(Boolean)) {
+    const o = document.createElement('option');
+    o.value = a.uuid;
+    o.textContent = a.name + (S.account && a.uuid === S.account.uuid ? ' (główne)' : '');
+    sel.append(o);
+  }
+  if (alts.length && ![...sel.options].some(o => o.value === prev)) sel.value = alts[0].uuid;
+  else if (prev) sel.value = prev;
+  $('moreBox').classList.toggle('hidden', !S.multiGame);
+}
+
+$('altAdd').onclick = async () => {
+  try {
+    const a = await window.api.loginAlt();
+    S = await window.api.getSettings();
+    renderAlts();
+    toast('Dodano konto: ' + a.name, 'ok');
+  } catch (e) { toast(e.message, 'err'); }
+};
+
+$('moreBtn').onclick = async () => {
+  const acc = $('moreAcc').value;
+  const same = S.account && acc === S.account.uuid;
+  toast(same ? 'Uruchamianie kolejnej gry na tym samym koncie – na serwerze pierwsza zostanie wyrzucona' : 'Uruchamianie kolejnej gry…');
+  $('moreBtn').disabled = true;
+  try { await window.api.launch(profile().id, acc); }
+  catch (e) { toast(e.message, 'err'); }
+  finally { $('moreBtn').disabled = false; }
+};
+
 window.api.onState(d => {
-  if (d.state === 'running') { gameSince = d.since || Date.now(); setPhase('running'); return; }
+  if (d.state === 'running') {
+    gameSince = d.since || Date.now();
+    gameCount = d.count || 1;
+    $('runCount').textContent = gameCount > 1 ? ` (${gameCount} gry)` : '';
+    setPhase('running');
+    if (d.crash) showCrash(d.crash, d.profileId);
+    return;
+  }
   if (d.state === 'closed') {
     running = false;
+    gameCount = 0;
+    $('runCount').textContent = '';
     gameSince = 0;
     setPhase('idle');
     if (d.crash) showCrash(d.crash, d.profileId);
@@ -598,6 +663,7 @@ function renderSettings() {
   });
   document.body.classList.toggle('anim', !!S.animations);
   document.body.classList.toggle('sfx', S.sounds !== false);
+  renderAlts();
   const dOn = !!S.discord;
   $('discordChip').classList.toggle('on', dOn);
   $('discordText').textContent = dOn ? 'Discord: aktywny' : 'Discord: wyłączony';
