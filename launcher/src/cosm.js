@@ -46,6 +46,14 @@ const CAPES = [
  ['oko', 'Oko', (x, y, t) => { const bl = (t % 4) < .15; const d = Math.hypot((x - 4.5) * 1.2, y - 7.5); if (bl) return Math.abs(y - 7.5) < .8 ? '#1f1033' : hsl(270, 40, 10); if (d < 1.4) return '#0a0a0a'; if (d < 3) return hsl(160 + Math.sin(t) * 20, 80, 45); if (d < 4.6) return hsl(0, 0, 92); return hsl(270, 40, 10 + HSH(x, y, 9) * 4); }],
  ['deszcz', 'Deszcz', (x, y, t) => { const d = ((y - t * 18 + HSH(x, 0, 91) * 16) % 16 + 16) % 16; return d < 1.5 ? hsl(205, 70, 80) : hsl(215, 30, 16 + Math.sin(x * .7 + t) * 3); }],
  ['zachod2', 'Zachód słońca', (x, y, t) => { if (y > 10) return hsl(270, 30, 10 + Math.sin(x + t * 2) * 3 * (HSH(x, y, 3) > .7)); const d = Math.hypot(x - 4.5, y - 9); if (d < 3.2) return hsl(45, 100, 70); return hsl(20 + y * 22 - t * 0, 85, 55 - y * 2.5); }],
+ ['fajerwerki', 'Fajerwerki', (x, y, t) => { const W = 2 * PI / 3; let c = hsl(235, 50, 7 + y * .3); [[3, 4, 0, 330], [7, 9, .5, 190], [4, 12, .25, 50]].forEach(([cx, cy, o, h]) => { const u = ((t / 3 * 2 + o) % 1), r = u * 6, d = Math.hypot(x - cx, y - cy); if (Math.abs(d - r) < .75 && u > .08) c = hsl(h + d * 8, 95, 72 - u * 40); else if (d < .8 && u < .12) c = hsl(h, 100, 90); }); return c; }],
+ ['kod', 'Cyfrowy deszcz', (x, y, t) => { const k = 1 + Math.floor(HSH(x, 3, 9) * 2), head = ((t / 3) * 20 * k + HSH(x, 1, 9) * 20) % 20, d = head - y; if (d >= 0 && d < 1) return hsl(120, 100, 82); if (d >= 1 && d < 7) return hsl(135, 90, Math.max(8, 48 - d * 6) + (HSH(x, y, Math.floor(t * 4)) > .7 ? 8 : 0)); return hsl(150, 60, 4 + HSH(x, y, 2) * 3); }],
+ ['fale', 'Fale oceanu', (x, y, t) => { const W = 2 * PI / 3; const w = 5 + Math.sin(x * .8 + t * W) * 1.2 + Math.sin(x * .35 - t * W) * .6; if (y < w - .6) return hsl(200, 70, 72 - y * 3); if (y < w + .5) return hsl(190, 40, 95); const dd = y - w; return hsl(205 + Math.sin(x + y + t * W) * 6, 80, Math.max(14, 42 - dd * 2.4 + (HSH(x, y + Math.floor(t * 4), 4) > .92 ? 18 : 0))); }],
+ ['magma', 'Magma', (x, y, t) => { const W = 2 * PI / 3; const v = Math.sin(x * 1.3 + y * .7) + Math.sin(y * 1.1 - x * .4 + 1.7) + Math.sin((x - y) * .6); const p = Math.sin(t * W + x * .5 + y * .3) * .5 + .5; if (Math.abs(v) < .45) return hsl(18 + p * 24, 100, 45 + p * 20 - Math.abs(v) * 20); return hsl(10, 18, 9 + HSH(x, y, 6) * 6); }],
+ ['teczowa', 'Tęczowa fala', (x, y, t) => hsl((((x + y) * 18 - t / 3 * 360) % 360 + 360) % 360, 90, 58)],
+ ['sztorm', 'Sztorm', (x, y, t) => { const W = 2 * PI / 3; const m = t % 3, flash = (m >= 1 && m < 1.25) || (m >= 2.5 && m < 2.75); const bx = 5 + Math.round(Math.sin(y * 1.7 + (m > 2 ? 2 : 0)) * 1.4); if (flash && y > 3 && x === bx) return hsl(55, 100, 90); const cl = Math.sin(x * .6 + y * .4 + t * W) * 6 + Math.sin(x * 1.3 - y * .9) * 3; return hsl(230, 12, Math.max(6, (flash ? 34 : 16) + cl - y * .6)); }],
+ ['choinka', 'Choinka', (x, y, t) => { if (y === 1 && (x === 4 || x === 5)) return hsl(50, 100, 60 + (Math.floor(t * 4) % 2) * 20); if (y >= 14 && (x === 4 || x === 5)) return hsl(25, 50, 25); const hw = (y - 2) * .42; if (y >= 2 && y < 14 && Math.abs(x - 4.5) <= hw + .3) { if (HSH(x, y, 5) > .8) return hsl((HSH(x, y, 8) * 360 + Math.floor(t * 4) * 90) % 360, 95, 62); return hsl(130, 55, 20 + HSH(x, y, 3) * 10); } return hsl(230, 45, 7 + (HSH(x, y, 1) > .95 ? 40 : 0)); }],
+ ['serce', 'Serce', (x, y, t) => { const W = 2 * PI / 3; const sc = 1 + .14 * Math.sin(t * W * 2); const X = (x - 4.5) / (3.8 * sc), Y = (8 - y) / (3.8 * sc); const f = Math.pow(X * X + Y * Y - 1, 3) - X * X * Y * Y * Y; if (f <= 0) return hsl(345, 85, 52 + (X < -.2 && Y > .3 ? 18 : 0)); return hsl(300, 40, 9 + Math.max(0, .6 - Math.abs(f)) * 10); }],
 ];
 
 /* ---------------- tekstury pomocnicze ---------------- */
@@ -141,7 +149,7 @@ function makeCape() {
 function wingCanvas(kind) {
   const S = 128, c = canvas(S, S), g = c.getContext('2d');
   const root = [4, 44];
-  const FEATH = { anielskie: [220, 30, 96, 225], zlote: [44, 90, 70, 38], feniks: [28, 100, 60, 8], natury: [110, 55, 52, 85], sniezne: [200, 60, 95, 210], kruka: [250, 15, 30, 260], pawie: [175, 70, 45, 220], rozowe: [330, 85, 82, 300] };
+  const FEATH = { anielskie: [220, 30, 96, 225], zlote: [44, 90, 70, 38], feniks: [28, 100, 60, 8], natury: [110, 55, 52, 85], sniezne: [200, 60, 95, 210], kruka: [250, 15, 30, 260], pawie: [175, 70, 45, 220], rozowe: [330, 85, 82, 300], zachodu: [22, 95, 64, 330], oceaniczne: [195, 80, 56, 225], nocne: [245, 35, 30, 275] };
   const MEMB = { demona: [355, 70, 22], smocze: [272, 60, 30], lodowe: [195, 80, 70], cienia: [265, 30, 6], energia: [190, 100, 60], nietoperza: [20, 30, 16] };
   if (FEATH[kind]) {
     const [h, sa, l, h2] = FEATH[kind];
@@ -180,7 +188,7 @@ function wingCanvas(kind) {
   }
   return c;
 }
-const ANIMW = { ogniste: 1, galaktyczne: 1, cyber: 1, teczowe: 1, plazmowe: 1, lawowe: 1, zorzowe: 1, glitch: 1 };
+const ANIMW = { ogniste: 1, galaktyczne: 1, cyber: 1, teczowe: 1, plazmowe: 1, lawowe: 1, zorzowe: 1, glitch: 1, matrix: 1, burzowe: 1 };
 function membranePath(g) {
   const tips = [[120, 10], [108, 70], [80, 108], [44, 118]];
   g.beginPath(); g.moveTo(4, 22); g.lineTo(tips[0][0], tips[0][1]);
@@ -196,9 +204,11 @@ function animWing(kind, c, t) {
   else if (kind === 'lawowe') { for (let y = 0; y < 128; y += 4) for (let x = 0; x < 128; x += 4) { const v = Math.sin(x * .07 + t * .8) + Math.sin(y * .06 - t * 1.1) + Math.sin((x + y) * .04 + t * .6); g.fillStyle = v > 1.3 ? '#fef08a' : v > .5 ? '#f97316' : v > -.4 ? '#b91c1c' : '#1c0a0a'; g.fillRect(x, y, 4, 4); } }
   else if (kind === 'zorzowe') { g.fillStyle = '#04111c'; g.fillRect(0, 0, 128, 128); for (let x = 0; x < 128; x += 2) { const y0 = 40 + Math.sin(x * .05 + t * 1.4) * 18; const gr = g.createLinearGradient(0, y0 - 30, 0, y0 + 50); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(.5, hsl(150 + Math.sin(x * .03 + t) * 40, 90, 55)); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x, y0 - 30, 2, 80); } }
   else if (kind === 'glitch') { const r = Math.floor(t * 8); g.fillStyle = '#0b0b14'; g.fillRect(0, 0, 128, 128); for (let y = 0; y < 128; y += 4) { const sh = HSH(0, y, r) > .8 ? (HSH(1, y, r) - .5) * 30 : 0; for (let x = 0; x < 128; x += 4) { const v = HSH(x >> 3, y >> 3, 7); if (v > .7) { g.fillStyle = v > .9 ? '#f0abfc' : '#22d3ee'; g.fillRect(x + sh, y, 4, 4); } } } }
+  else if (kind === 'matrix') { g.fillStyle = '#020a04'; g.fillRect(0, 0, 128, 128); for (let x = 0; x < 128; x += 6) { const head = (t * (40 + HSH(x, 0, 4) * 50) + HSH(x, 1, 4) * 160) % 160; for (let y = 0; y < 128; y += 6) { const d = head - y; if (d < 0 || d > 60) continue; g.fillStyle = d < 6 ? '#bbf7d0' : hsl(140, 90, Math.max(10, 50 - d * .7)); g.fillRect(x + 1, y + 1, 4, 4); } } }
+  else if (kind === 'burzowe') { for (let y = 0; y < 128; y += 4) for (let x = 0; x < 128; x += 4) { const v = Math.sin(x * .06 + t * .9) + Math.sin(y * .08 - t * .7) + Math.sin((x + y) * .03 + t * .4); g.fillStyle = hsl(228, 14, 14 + v * 6); g.fillRect(x, y, 4, 4); } const m = t % 2.5; if (m < .2) { g.fillStyle = 'rgba(224,231,255,.35)'; g.fillRect(0, 0, 128, 128); g.strokeStyle = '#fef9c3'; g.lineWidth = 3; g.shadowColor = '#fde047'; g.shadowBlur = 12; g.beginPath(); let x = 70, y = 10; g.moveTo(x, y); while (y < 118) { x += (HSH(y, 3, Math.floor(t / 2.5)) - .5) * 30; y += 14; g.lineTo(x, y); } g.stroke(); g.shadowBlur = 0; } }
   else { for (let y = 0; y < 128; y += 2) { g.fillStyle = hsl((y * 3 - t * 120) % 360, 90, 60); g.fillRect(0, y, 128, 2); } }
   g.restore();
-  g.strokeStyle = kind === 'cyber' || kind === 'glitch' ? '#22d3ee' : kind === 'ogniste' || kind === 'lawowe' ? '#fde047' : kind === 'teczowe' ? '#fff' : kind === 'zorzowe' ? '#6ee7b7' : '#c4b5fd'; g.lineWidth = 3; if (kind === 'cyber') { g.shadowColor = '#22d3ee'; g.shadowBlur = 10; }
+  g.strokeStyle = kind === 'matrix' ? '#4ade80' : kind === 'burzowe' ? '#c7d2fe' : kind === 'cyber' || kind === 'glitch' ? '#22d3ee' : kind === 'ogniste' || kind === 'lawowe' ? '#fde047' : kind === 'teczowe' ? '#fff' : kind === 'zorzowe' ? '#6ee7b7' : '#c4b5fd'; g.lineWidth = 3; if (kind === 'cyber') { g.shadowColor = '#22d3ee'; g.shadowBlur = 10; }
   membranePath(g); g.stroke(); tips.forEach(([x, y]) => { g.beginPath(); g.moveTo(4, 44); g.lineTo(x, y); g.stroke(); }); g.shadowBlur = 0;
 }
 const W3D = { pikselowe: 'vox', diamentowe: 'vox', zlotepix: 'vox', snieznepix: 'vox', krysztalowe: 'cry', ametystowe: 'cry', szmaragdowe: 'cry', rubinowe: 'cry', ostrza: 'bla', ostrzalod: 'bla', szkielet: 'bone', zebatki: 'gear', kule: 'orb' };
@@ -327,12 +337,56 @@ function makeHat(kind) {
     const pb = box(9.2, 9.2, 9.2, [side, side, side, side, face, side]); pb.position.y = -3.6; g.add(pb);
     const stem = box(1.4, 1.6, 1.4, lam(0x3f6212)); stem.position.y = 1.6; g.add(stem);
     up = t => { face.emissive.setHSL(.08, 1, .12 + Math.max(0, Math.sin(t * 9) * Math.sin(t * 2.3)) * .2); };
+  } else if (kind === 'kowboj') {
+    const br = lam(0x8b5a2b), dk = lam(0x5b3a1a);
+    const brim = new T.Mesh(new T.CylinderGeometry(8, 8, .5, 16), br); brim.position.y = .25; brim.scale.z = .8; g.add(brim);
+    [1, -1].forEach(s2 => { const e = box(3, .5, 8, br); e.position.set(s2 * 6.6, 1, 0); e.rotation.z = s2 * .45; g.add(e); });
+    const crown = box(7, 3.6, 7.4, br); crown.position.y = 2.2; g.add(crown);
+    const dent = box(2, .8, 5.6, dk); dent.position.y = 4.1; g.add(dent);
+    const band = box(7.2, .9, 7.6, lam(0x1c1917)); band.position.y = .9; g.add(band);
+  } else if (kind === 'daszek') {
+    const cap = lam(0x7c3aed), dk = lam(0x4c1d95);
+    const dome = box(9, 2.6, 9, cap); dome.position.y = .3; g.add(dome);
+    const top = box(7.4, 1, 7.4, cap); top.position.y = 2.1; g.add(top);
+    const visor = box(8, .5, 5, dk); visor.position.set(0, -.8, 6.4); visor.rotation.x = .12; g.add(visor);
+    const logo = box(2.2, 2.2, .2, new T.MeshBasicMaterial({ color: 0xf0abfc })); logo.position.set(0, .6, 4.6); g.add(logo);
+    const btn = box(1.2, .6, 1.2, dk); btn.position.y = 2.8; g.add(btn);
+  } else if (kind === 'zimowa') {
+    const knitTex = (base, rib, pat) => { const c = canvas(16, 8), x = c.getContext('2d'); x.fillStyle = base; x.fillRect(0, 0, 16, 8); x.fillStyle = rib; for (let i = 1; i < 16; i += 2) x.fillRect(i, 0, 1, 8); if (pat) { x.fillStyle = '#f8fafc'; for (let i = 0; i < 16; i += 4) { x.fillRect(i + 1, 3, 2, 1); x.fillRect(i + 2, 2, 1, 3); } x.fillRect(0, 1, 16, 1); x.fillRect(0, 6, 16, 1); } return new T.MeshLambertMaterial({ map: nearest(new T.CanvasTexture(c)) }); };
+    const main = knitTex('#be123c', '#9f1239', false), band = knitTex('#be123c', '#9f1239', true), cuff = knitTex('#e11d48', '#be123c', false);
+    const c1 = box(9.4, 2.4, 9.4, cuff); c1.position.y = -3; g.add(c1);
+    const b1 = box(9, 2.6, 9, band); b1.position.y = -.6; g.add(b1);
+    const b2 = box(8.4, 1.8, 8.4, main); b2.position.y = 1.5; g.add(b2);
+    const b3 = box(6.6, 1.2, 6.6, main); b3.position.y = 2.9; g.add(b3);
+    const b4 = box(4.2, .9, 4.2, main); b4.position.y = 3.9; g.add(b4);
+    const pom = new T.Group(); pom.position.y = 4.2; g.add(pom); const pb = box(3, 3, 3, lam(0xf8fafc)); pb.position.y = 1.4; pom.add(pb);
+    up = t => { pom.rotation.z = Math.sin(t * 3) * .18; pom.rotation.x = Math.cos(t * 2.3) * .12; };
+  } else if (kind === 'astronauta') {
+    const glass = new T.Mesh(new T.SphereGeometry(7.2, 20, 14), new T.MeshLambertMaterial({ color: 0x93c5fd, transparent: true, opacity: .22, emissive: 0x0c4a6e, depthWrite: false }));
+    glass.position.y = -4; g.add(glass);
+    const shine = new T.Mesh(new T.SphereGeometry(1.2, 10, 8), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .7 })); shine.position.set(-3.4, -.6, 5); shine.scale.set(1, 1.6, .4); g.add(shine);
+    const ring = new T.Mesh(new T.TorusGeometry(5.4, 1.2, 8, 24), lam(0xe5e7eb)); ring.rotation.x = PI / 2; ring.position.y = -9.6; g.add(ring);
+    const ant = box(.5, 3, .5, lam(0x9ca3af)); ant.position.set(3, 3.4, -1); g.add(ant);
+    const tip = new T.Mesh(new T.SphereGeometry(.7, 8, 6), new T.MeshBasicMaterial({ color: 0xef4444 })); tip.position.set(3, 5.2, -1); g.add(tip);
+    up = t => { tip.material.color.setHSL(0, .9, .35 + (Math.sin(t * 5) > 0 ? .25 : 0)); };
+  } else if (kind === 'pirat') {
+    const blk = lam(0x18181b), gold = lam(0xf5c542, 0x3a2600);
+    const crown = box(8, 3, 8, blk); crown.position.y = 1.4; g.add(crown);
+    [[0, 4.6, 0], [4.2, -2.4, 2.1], [-4.2, -2.4, -2.1]].forEach(([x, z, a]) => { const w = box(11, 2.6, 1, blk); w.position.set(x, 2.2, z); w.rotation.y = a; w.rotation.x = z > 0 ? -.35 : .35; g.add(w); const tr = box(11.2, .4, 1.1, gold); tr.position.set(x, 3.4, z); tr.rotation.y = a; tr.rotation.x = w.rotation.x; g.add(tr); });
+    const sk = box(2, 2, .3, lam(0xf5f5f4)); sk.position.set(0, 2.2, 5.2); sk.rotation.x = -.35; g.add(sk);
+    const ey = box(.5, .5, .1, blk); ey.position.set(-.45, 2.4, 5.4); ey.rotation.x = -.35; g.add(ey); const ey2 = ey.clone(); ey2.position.x = .45; g.add(ey2);
+  } else if (kind === 'diadem') {
+    const ring = new T.Mesh(new T.TorusGeometry(4.7, .35, 6, 32), lam(0xfde68a, 0x3a2600)); ring.rotation.x = PI / 2; ring.position.y = -1; g.add(ring);
+    const gems = [];
+    [0xf0abfc, 0x67e8f9, 0xfde047, 0x86efac, 0xfb7185].forEach((c, i) => { const gm = new T.Mesh(new T.OctahedronGeometry(.9), new T.MeshBasicMaterial({ color: c })); g.add(gm); const gl = new T.Mesh(new T.OctahedronGeometry(1.5), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: .3, blending: T.AdditiveBlending, depthWrite: false })); g.add(gl); gems.push([gm, gl, i]); });
+    up = t => gems.forEach(([gm, gl, i]) => { const a = t * .9 + i / 5 * PI * 2; gm.position.set(Math.cos(a) * 6, 1.2 + Math.sin(t * 2 + i) * .8, Math.sin(a) * 6); gl.position.copy(gm.position); gm.rotation.y = t * 2; gl.rotation.y = t * 2; });
   }
   return { obj: g, update: up };
 }
 
 /* ---------------- zwierzaki ---------------- */
 function faceTex(bg, eye, extra) { const c = canvas(8, 8), x = c.getContext('2d'); x.fillStyle = bg; x.fillRect(0, 0, 8, 8); x.fillStyle = eye; x.fillRect(1, 3, 2, 2); x.fillRect(5, 3, 2, 2); if (extra) extra(x); return nearest(new T.CanvasTexture(c)); }
+function TEXF() { const c = canvas(32, 32), x = c.getContext('2d'); const gr = x.createRadialGradient(16, 10, 1, 16, 14, 16); gr.addColorStop(0, 'rgba(255,255,220,1)'); gr.addColorStop(.35, 'rgba(255,170,40,1)'); gr.addColorStop(1, 'rgba(255,60,20,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); return new T.CanvasTexture(c); }
 function makePet(kind) {
   const g = new T.Group(), body = new T.Group(); g.add(body); let up = () => {};
   if (kind === 'duch') {
@@ -454,6 +508,38 @@ function makePet(kind) {
     const b = box(4, 3.4, 3.4, [sh, sh, sh, sh, face, sh]); body.add(b);
     const ant = box(.3, 1.6, .3, sh); ant.position.y = 2.4; body.add(ant); const tip = box(.7, .7, .7, new T.MeshBasicMaterial({ color: 0xa78bfa })); tip.position.y = 3.4; body.add(tip);
     up = t => { sx.fillStyle = '#0c0a1d'; sx.fillRect(0, 0, 8, 8); sx.fillStyle = '#a78bfa'; const bl = (t % 3) < .12; if (bl) { sx.fillRect(1, 4, 2, 1); sx.fillRect(5, 4, 2, 1); } else { sx.fillRect(1, 3, 2, 2); sx.fillRect(5, 3, 2, 2); } sx.fillRect(3, 6, 2, 1); st.needsUpdate = true; tip.material.color.setHSL(.72, .9, .5 + Math.sin(t * 5) * .2); body.rotation.z = Math.sin(t * 1.2) * .1; };
+  } else if (kind === 'piesek') {
+    const fur = lam(0xd6a25a), dk = lam(0x7c4a1e);
+    const b = box(3, 3, 5, fur); body.add(b);
+    const h = box(3.2, 3, 3, [fur, fur, fur, fur, new T.MeshLambertMaterial({ map: faceTex('#d6a25a', '#1c1917', x => { x.fillStyle = '#1c1917'; x.fillRect(3, 5, 2, 1); x.fillStyle = '#f9a8d4'; x.fillRect(3, 6, 2, 2); }) }), fur]); h.position.set(0, 1.8, 3.4); body.add(h);
+    const ears = [1, -1].map(s2 => { const e = box(1, 2, 1.4, dk); e.position.set(s2 * 1.9, 1.6, 3.2); body.add(e); return e; });
+    const legs = [[1, 1.6], [-1, 1.6], [1, -1.6], [-1, -1.6]].map(([x, z]) => { const l = box(1, 2, 1, fur); l.position.set(x, -2.2, z); body.add(l); return l; });
+    const tail = new T.Group(); tail.position.set(0, 1, -2.6); body.add(tail); const tb = box(.8, .8, 2.4, dk); tb.position.z = -1.1; tb.rotation.x = .5; tail.add(tb);
+    up = t => { tail.rotation.y = Math.sin(t * 14) * .7; ears.forEach((e, i) => e.rotation.z = (i ? -1 : 1) * Math.sin(t * 3) * .2); legs.forEach((l, i) => l.rotation.x = Math.sin(t * 8 + i * PI) * .3); };
+  } else if (kind === 'rybka') {
+    const bowl = new T.Mesh(new T.SphereGeometry(3.8, 18, 14), new T.MeshLambertMaterial({ color: 0xbae6fd, transparent: true, opacity: .28, depthWrite: false })); body.add(bowl);
+    const water = new T.Mesh(new T.SphereGeometry(3.5, 18, 14, 0, PI * 2, PI * .35, PI * .65), new T.MeshLambertMaterial({ color: 0x38bdf8, transparent: true, opacity: .35, depthWrite: false })); body.add(water);
+    const fish = new T.Group(); body.add(fish);
+    const fb = box(1.6, 1.2, 2.2, [lam(0xfb923c), lam(0xfb923c), lam(0xfdba74), lam(0xea580c), new T.MeshLambertMaterial({ map: faceTex('#fb923c', '#111') }), lam(0xfb923c)]); fish.add(fb);
+    const fin = box(.2, 1.4, 1.2, lam(0xfde68a)); fin.position.z = -1.6; fish.add(fin);
+    up = t => { const a = t * 1.6; fish.position.set(Math.cos(a) * 1.6, -.6 + Math.sin(t * 2.4) * .4, Math.sin(a) * 1.6); fish.rotation.y = -a; fin.rotation.y = Math.sin(t * 14) * .5; };
+  } else if (kind === 'dino') {
+    const gr = lam(0x22c55e), dk = lam(0x15803d);
+    const b = box(3.4, 3.6, 4.4, gr); body.add(b);
+    const h = box(3, 2.8, 3.6, [gr, gr, gr, gr, new T.MeshLambertMaterial({ map: faceTex('#22c55e', '#111', x => { x.fillStyle = '#fff'; x.fillRect(1, 6, 6, 1); }) }), gr]); h.position.set(0, 3, 2.4); body.add(h);
+    const spikes = []; for (let i = 0; i < 4; i++) { const sp = box(.6, 1.2, .9, lam(0xfacc15)); sp.position.set(0, 2.2 - i * .3, 1 - i * 1.4); body.add(sp); spikes.push(sp); }
+    const tail = new T.Group(); tail.position.set(0, -.4, -2.2); body.add(tail); const tb = box(1.8, 1.6, 3.6, dk); tb.position.z = -1.6; tail.add(tb);
+    const arms = [1, -1].map(s2 => { const a = box(.7, 1.4, .7, dk); a.position.set(s2 * 1.6, .3, 2.2); body.add(a); return a; });
+    up = t => { tail.rotation.y = Math.sin(t * 4) * .35; arms.forEach((a, i) => a.rotation.x = Math.sin(t * 6 + i) * .5); body.position.y = Math.abs(Math.sin(t * 4)) * .5; };
+  } else if (kind === 'rakieta') {
+    const wht = lam(0xf1f5f9), red = lam(0xdc2626);
+    const tube = new T.Mesh(new T.CylinderGeometry(1.6, 1.6, 5, 12), wht); body.add(tube);
+    const nose = new T.Mesh(new T.ConeGeometry(1.6, 2.6, 12), red); nose.position.y = 3.8; body.add(nose);
+    const win = new T.Mesh(new T.CylinderGeometry(.7, .7, .3, 12), new T.MeshBasicMaterial({ color: 0x67e8f9 })); win.rotation.x = PI / 2; win.position.set(0, 1, 1.55); body.add(win);
+    for (let i = 0; i < 3; i++) { const f = box(.3, 2, 1.6, red); const a = i / 3 * PI * 2; f.position.set(Math.cos(a) * 1.7, -2.2, Math.sin(a) * 1.7); f.rotation.y = -a; body.add(f); }
+    const flame = sp => { const s2 = new T.Sprite(new T.SpriteMaterial({ map: TEXF(), transparent: true, depthWrite: false, blending: T.AdditiveBlending })); s2.position.y = -3.6; body.add(s2); return s2; };
+    const fl = flame(); const fl2 = flame();
+    up = t => { body.rotation.z = Math.sin(t * 1.3) * .25; const k = .8 + HSH(Math.floor(t * 12), 1, 2) * .5; fl.scale.set(2.2 * k, 3.4 * k, 1); fl2.scale.set(1.2 * k, 2 * k, 1); fl2.position.y = -3.2; };
   }
   g.scale.setScalar(1.25);
   return { obj: g, update(t) { g.position.set(11 + Math.sin(t * .7) * 1.5, 26 + Math.sin(t * 2) * 1.2, -3 + Math.cos(t * .7) * 2); g.rotation.y = Math.sin(t * .5) * .4; up(t); } };
@@ -466,6 +552,35 @@ const TEX = {
   glow: c => spriteTex(x => { const g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, c); g.addColorStop(.35, c); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); }),
   flake: () => spriteTex(x => { x.strokeStyle = '#e0f2fe'; x.lineWidth = 2.5; for (let i = 0; i < 3; i++) { x.save(); x.translate(16, 16); x.rotate(i * PI / 3); x.beginPath(); x.moveTo(0, -13); x.lineTo(0, 13); x.stroke(); x.restore(); } }),
   rune: () => spriteTex(x => { x.strokeStyle = '#c4b5fd'; x.lineWidth = 3; x.beginPath(); for (let i = 0; i < 4; i++) { const a = rnd() * 28 + 2, b = rnd() * 28 + 2; i ? x.lineTo(a, b) : x.moveTo(a, b); } x.stroke(); }),
+};
+/* nowe efekty: każdy buduje swoje cząstki i sam się animuje */
+const FX2 = {
+  fajerwerki(g, sprite) {
+    const cols = ['rgba(244,114,182,1)', 'rgba(250,204,21,1)', 'rgba(56,189,248,1)', 'rgba(167,139,250,1)', 'rgba(74,222,128,1)'].map(c => TEX.glow(c));
+    const bursts = [0, 1, 2].map(k => ({ k, parts: Array.from({ length: 16 }, (_, i) => ({ s: sprite(cols[(k * 2 + i) % cols.length], true, 1.4), a: i / 16 * PI * 2, b: (i % 4) / 4 * PI - PI / 2 })), cx: 0, cy: 0, cz: 0 }));
+    return { obj: g, update(t) { bursts.forEach(B => { const per = 2, u = ((t + B.k * per / 3) % per) / per, n = Math.floor((t + B.k * per / 3) / per);
+      B.cx = (HSH(n, B.k, 1) - .5) * 18; B.cy = 40 + HSH(n, B.k, 2) * 8; B.cz = (HSH(n, B.k, 3) - .5) * 14;
+      B.parts.forEach(p => { const r = u * 9, y = B.cy + Math.sin(p.b) * r - u * u * 6; p.s.position.set(B.cx + Math.cos(p.a) * Math.cos(p.b) * r, y, B.cz + Math.sin(p.a) * Math.cos(p.b) * r); p.s.material.opacity = u < .08 ? 0 : 1 - u; p.s.scale.setScalar(1.6 - u); }); }); } };
+  },
+  dna(g, sprite) {
+    const a = TEX.glow('rgba(56,189,248,1)'), b = TEX.glow('rgba(244,114,182,1)'), w = TEX.glow('rgba(226,232,240,1)');
+    const parts = []; for (let i = 0; i < 18; i++) parts.push({ s1: sprite(a, true, 1.8), s2: sprite(b, true, 1.8), m: i % 3 === 0 ? sprite(w, true, .8) : null, i });
+    return { obj: g, update(t) { parts.forEach(p => { const y = 2 + p.i * 2, ang = t * 1.8 + p.i * .45; const x1 = Math.cos(ang) * 10, z1 = Math.sin(ang) * 10; p.s1.position.set(x1, y, z1); p.s2.position.set(-x1, y, -z1); if (p.m) { p.m.position.set(0, y, 0); p.m.material.opacity = .6; } }); } };
+  },
+  gwiazdki(g, sprite) {
+    const tx = spriteTex(x => { x.fillStyle = '#fde047'; x.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 6 : 14, a = i / 10 * PI * 2 - PI / 2; x.lineTo(16 + Math.cos(a) * r, 16 + Math.sin(a) * r); } x.closePath(); x.fill(); });
+    const parts = Array.from({ length: 5 }, (_, i) => ({ s: sprite(tx, false, 2.4), i }));
+    return { obj: g, update(t) { parts.forEach(p => { const a = t * 3 + p.i / 5 * PI * 2; p.s.position.set(Math.cos(a) * 5.5, 36.5 + Math.sin(a * 2) * .5, Math.sin(a) * 5.5); p.s.material.rotation = t * 4 + p.i; }); } };
+  },
+  iskry(g, sprite) {
+    const tx = TEX.glow('rgba(253,224,71,1)'), tx2 = TEX.glow('rgba(251,146,60,1)');
+    const parts = Array.from({ length: 36 }, (_, i) => ({ s: sprite(i % 3 ? tx : tx2, true, 1), a: HSH(i, 1, 5) * PI * 2, ph: HSH(i, 2, 5), v: 6 + HSH(i, 3, 5) * 8 }));
+    return { obj: g, update(t) { parts.forEach(p => { const u = (t * .9 + p.ph) % 1; const r = 3 + u * p.v; p.s.position.set(Math.cos(p.a) * r, u * 10 - u * u * 8 + .5, Math.sin(p.a) * r); p.s.material.opacity = 1 - u; p.s.scale.setScalar(1.3 - u); }); } };
+  },
+  kostki(g) {
+    const cubes = Array.from({ length: 8 }, (_, i) => { const m = box(2, 2, 2, new T.MeshLambertMaterial({ color: new T.Color().setHSL(i / 8, .75, .6), emissive: new T.Color().setHSL(i / 8, .8, .15) })); g.add(m); return m; });
+    return { obj: g, update(t) { cubes.forEach((m, i) => { const a = t * .8 + i / 8 * PI * 2; m.position.set(Math.cos(a) * 12, 14 + Math.sin(t * 1.6 + i) * 4 + (i % 2) * 6, Math.sin(a) * 12); m.rotation.set(t * 1.3 + i, t * 1.7 + i, 0); }); } };
+  }
 };
 function makeFx(kind) {
   const g = new T.Group(); const parts = [];
@@ -490,6 +605,7 @@ function makeFx(kind) {
   if (kind === 'platki') { const tx = spriteTex(x => { x.fillStyle = '#fbcfe8'; x.beginPath(); x.ellipse(16, 16, 6, 11, .6, 0, PI * 2); x.fill(); x.fillStyle = '#f9a8d4'; x.beginPath(); x.ellipse(15, 18, 3, 7, .6, 0, PI * 2); x.fill(); }); for (let i = 0; i < 30; i++) parts.push({ s: sprite(tx, false, 1.6), ph: rnd() * 6, a: rnd() * PI * 2, r: 5 + rnd() * 10 }); }
   if (kind === 'konfetti') { const cols = ['#f472b6', '#facc15', '#4ade80', '#38bdf8', '#a78bfa', '#fb923c']; const txs = cols.map(c => spriteTex(x => { x.fillStyle = c; x.fillRect(10, 4, 12, 24); })); for (let i = 0; i < 44; i++) parts.push({ s: sprite(txs[i % 6], false, 1.1), ph: rnd() * 2.5, a: rnd() * PI * 2, v: 8 + rnd() * 10 }); }
   if (kind === 'chmurka') { const cm = new T.MeshLambertMaterial({ color: 0x94a3b8, emissive: 0x1e293b }); const cl = new T.Group(); cl.position.y = 40; [[0, 0, 0, 5], [-4, -.5, 0, 3.6], [4, -.5, 0, 3.8], [-1.5, 1.8, 0, 3.2], [2, 1.5, 0, 3]].forEach(([x, y, z, r]) => { const b = box(r * 1.6, r * 1.1, r * 1.3, cm); b.position.set(x, y, z); cl.add(b); }); g.add(cl); parts.push({ cl }); const tx = spriteTex(x => { x.fillStyle = '#7dd3fc'; x.fillRect(14, 4, 4, 24); }); for (let i = 0; i < 26; i++) parts.push({ s: sprite(tx, false, 1.2), ph: rnd(), x: (rnd() - .5) * 12, z: (rnd() - .5) * 6 }); }
+  if (FX2[kind]) return FX2[kind](g, sprite);
   let seed = 0;
   return { obj: g, update(t) {
     if (['tornado', 'krag', 'motylki', 'swietliki', 'dziura', 'platki', 'konfetti', 'chmurka'].includes(kind)) { parts.forEach((p, i) => { const s = p.s;
@@ -607,11 +723,11 @@ const PROPS = { hulajnoga: makeScooter };
 const EMOTE_NAMES = [['machanie', 'Machanie'], ['uklon', 'Ukłon'], ['facepalm', 'Facepalm'], ['klaskanie', 'Klaskanie'], ['taniec', 'Taniec'], ['robot', 'Taniec robota'], ['dab', 'Dab'], ['krecio', 'Kręciołek'], ['salto', 'Salto'], ['pajacyki', 'Pajacyki'], ['wzruszenie', 'Wzruszenie ramion'], ['medytacja', 'Lewitacja'], ['salut', 'Salut'], ['pompki', 'Pompki'], ['gitara', 'Gitara powietrzna'], ['zombie', 'Zombie'], ['hura', 'Hura!'], ['imprezka', 'Ręce w górę'], ['zwyciestwo', 'Zwycięstwo'], ['serce', 'Serduszko'], ['zegnaj', 'Pożegnanie'], ['wskazuje', 'Pokazywanie'], ['myslenie', 'Myślenie'], ['placz', 'Płacz'], ['boks', 'Boks'], ['karate', 'Kopnięcie karate'], ['przysiad', 'Przysiady'], ['joga', 'Joga'], ['plywanie', 'Pływanie'], ['moonwalk', 'Moonwalk'], ['headbang', 'Headbanging'], ['lasso', 'Lasso'], ['samolot', 'Samolot'], ['drzemka', 'Drzemka'], ['biodra', 'Wymachiwanie biodrami'], ['kolysanie', 'Kołysanie'], ['shuffle', 'Shuffle'], ['robot2', 'Robot 2.0'], ['fala', 'Fala'], ['klaskanie2', 'Klaskanie nad głową'], ['breakdance', 'Breakdance'], ['reka', 'Stanie na rękach'], ['solowka', 'Solówka na kolanach'], ['rycerz', 'Ukłon rycerza'], ['hulajnoga', 'Hulajnoga elektryczna'], ['buziak', 'Buziak'], ['chodztu', 'Chodź tu'], ['kciuk', 'Kciuk w górę'], ['tadam', 'Ta-dam!'], ['medal', 'Puchar w górę'], ['kibic', 'Kibic'], ['ziewanie', 'Ziewanie'], ['rozciaganie', 'Rozciąganie'], ['zawrot', 'Zawrót głowy'], ['disco', 'Disco'], ['krab', 'Taniec kraba'], ['kurczak', 'Taniec kurczaka'], ['wiatrak', 'Wiatrak'], ['skakanka', 'Skakanka'], ['zonglerka', 'Żonglerka'], ['wedka', 'Łowienie ryb'], ['kopanie', 'Kopanie'], ['surfer', 'Surfer'], ['gwiazda', 'Gwiazda']];
 const CATS = [
   { id: 'cape', name: 'Peleryny', items: CAPES.map(([id, n]) => [id, n]) },
-  { id: 'wings', name: 'Skrzydła', items: [['anielskie', 'Anielskie'], ['zlote', 'Złote'], ['feniks', 'Feniks'], ['ogniste', 'Ogniste'], ['krysztalowe', 'Kryształowe 3D'], ['pikselowe', 'Pikselowe 3D'], ['galaktyczne', 'Galaktyczne'], ['cyber', 'Cyber'], ['teczowe', 'Tęczowe'], ['natury', 'Natury'], ['nietoperza', 'Nietoperza'], ['plazmowe', 'Plazmowe'], ['lawowe', 'Lawowe'], ['zorzowe', 'Zorzowe'], ['glitch', 'Glitch'], ['sniezne', 'Śnieżne'], ['kruka', 'Kruka'], ['pawie', 'Pawie'], ['rozowe', 'Różowe'], ['diamentowe', 'Diamentowe 3D'], ['ametystowe', 'Ametystowe 3D'], ['ostrza', 'Neonowe ostrza 3D'], ['ostrzalod', 'Lodowe ostrza 3D'], ['szmaragdowe', 'Szmaragdowe 3D'], ['rubinowe', 'Rubinowe 3D'], ['zlotepix', 'Złote pikselowe 3D'], ['snieznepix', 'Śnieżne pikselowe 3D'], ['szkielet', 'Szkielet smoka 3D'], ['zebatki', 'Zębatki 3D'], ['kule', 'Świetliste kule 3D'], ['demona', 'Demona'], ['smocze', 'Smocze'], ['cienia', 'Cienia'], ['lodowe', 'Lodowe'], ['kosciane', 'Kościane'], ['mechaniczne', 'Mechaniczne'], ['motyle', 'Motyle'], ['wrozki', 'Wróżki'], ['energia', 'Energia'], ['m_anielskie', 'Małe anielskie'], ['m_demona', 'Małe demona'], ['m_nietoperza', 'Małe nietoperza'], ['m_smocze', 'Małe smocze'], ['m_feniks', 'Mały feniks'], ['m_kruka', 'Małe kruka'], ['m_rozowe', 'Małe różowe'], ['m_ogniste', 'Małe ogniste'], ['m_galaktyczne', 'Małe galaktyczne'], ['m_cienia', 'Małe cienia'], ['m_lodowe', 'Małe lodowe'], ['m_energia', 'Mała energia'], ['m_motyle', 'Małe motyle'], ['m_wrozki', 'Małe wróżki'], ['m_krysztalowe', 'Małe kryształowe 3D'], ['m_pikselowe', 'Małe pikselowe 3D']] },
-  { id: 'hat', name: 'Czapki', items: [['korona', 'Korona'], ['aureola', 'Aureola'], ['rogi', 'Rogi'], ['wiking', 'Hełm wikinga'], ['kot', 'Kocie uszy'], ['lis', 'Lisie uszy'], ['czarodziej', 'Czarodziej'], ['mikolaj', 'Czapka Mikołaja'], ['cylinder', 'Cylinder'], ['sluchawki', 'Słuchawki RGB'], ['okulary', 'Okulary'], ['wianek', 'Wianek'], ['dynia', 'Dynia']] },
-  { id: 'pet', name: 'Zwierzaki', items: [['smok', 'Mini smok'], ['duch', 'Duszek'], ['slime', 'Slime'], ['pszczola', 'Pszczółka'], ['aksolotl', 'Aksolotl'], ['kot', 'Kotek'], ['lisek', 'Lisek'], ['pingwin', 'Pingwin'], ['sowa', 'Sowa'], ['dron', 'Dron'], ['krolik', 'Królik'], ['nietoperz', 'Nietoperz'], ['meduza', 'Meduza'], ['kurczak', 'Kurczaczek'], ['zolw', 'Żółw'], ['feniks', 'Feniks'], ['ufo', 'Mini UFO'], ['voidbot', 'Void Bot']] },
+  { id: 'wings', name: 'Skrzydła', items: [['anielskie', 'Anielskie'], ['zlote', 'Złote'], ['feniks', 'Feniks'], ['ogniste', 'Ogniste'], ['krysztalowe', 'Kryształowe 3D'], ['pikselowe', 'Pikselowe 3D'], ['galaktyczne', 'Galaktyczne'], ['cyber', 'Cyber'], ['teczowe', 'Tęczowe'], ['natury', 'Natury'], ['nietoperza', 'Nietoperza'], ['plazmowe', 'Plazmowe'], ['lawowe', 'Lawowe'], ['zorzowe', 'Zorzowe'], ['glitch', 'Glitch'], ['sniezne', 'Śnieżne'], ['kruka', 'Kruka'], ['pawie', 'Pawie'], ['rozowe', 'Różowe'], ['diamentowe', 'Diamentowe 3D'], ['ametystowe', 'Ametystowe 3D'], ['ostrza', 'Neonowe ostrza 3D'], ['ostrzalod', 'Lodowe ostrza 3D'], ['szmaragdowe', 'Szmaragdowe 3D'], ['rubinowe', 'Rubinowe 3D'], ['zlotepix', 'Złote pikselowe 3D'], ['snieznepix', 'Śnieżne pikselowe 3D'], ['szkielet', 'Szkielet smoka 3D'], ['zebatki', 'Zębatki 3D'], ['kule', 'Świetliste kule 3D'], ['demona', 'Demona'], ['smocze', 'Smocze'], ['cienia', 'Cienia'], ['lodowe', 'Lodowe'], ['kosciane', 'Kościane'], ['mechaniczne', 'Mechaniczne'], ['motyle', 'Motyle'], ['wrozki', 'Wróżki'], ['energia', 'Energia'], ['m_anielskie', 'Małe anielskie'], ['m_demona', 'Małe demona'], ['m_nietoperza', 'Małe nietoperza'], ['m_smocze', 'Małe smocze'], ['m_feniks', 'Mały feniks'], ['m_kruka', 'Małe kruka'], ['m_rozowe', 'Małe różowe'], ['m_ogniste', 'Małe ogniste'], ['m_galaktyczne', 'Małe galaktyczne'], ['m_cienia', 'Małe cienia'], ['m_lodowe', 'Małe lodowe'], ['m_energia', 'Mała energia'], ['m_motyle', 'Małe motyle'], ['m_wrozki', 'Małe wróżki'], ['m_krysztalowe', 'Małe kryształowe 3D'], ['m_pikselowe', 'Małe pikselowe 3D'], ['zachodu', 'Zachodu'], ['oceaniczne', 'Oceaniczne'], ['nocne', 'Nocne'], ['matrix', 'Matrix'], ['burzowe', 'Burzowe']] },
+  { id: 'hat', name: 'Czapki', items: [['korona', 'Korona'], ['aureola', 'Aureola'], ['rogi', 'Rogi'], ['wiking', 'Hełm wikinga'], ['kot', 'Kocie uszy'], ['lis', 'Lisie uszy'], ['czarodziej', 'Czarodziej'], ['mikolaj', 'Czapka Mikołaja'], ['cylinder', 'Cylinder'], ['sluchawki', 'Słuchawki RGB'], ['okulary', 'Okulary'], ['wianek', 'Wianek'], ['dynia', 'Dynia'], ['kowboj', 'Kapelusz kowboja'], ['daszek', 'Czapka z daszkiem'], ['zimowa', 'Zimowa czapka'], ['astronauta', 'Hełm astronauty'], ['pirat', 'Kapelusz pirata'], ['diadem', 'Diadem klejnotów']] },
+  { id: 'pet', name: 'Zwierzaki', items: [['smok', 'Mini smok'], ['duch', 'Duszek'], ['slime', 'Slime'], ['pszczola', 'Pszczółka'], ['aksolotl', 'Aksolotl'], ['kot', 'Kotek'], ['lisek', 'Lisek'], ['pingwin', 'Pingwin'], ['sowa', 'Sowa'], ['dron', 'Dron'], ['krolik', 'Królik'], ['nietoperz', 'Nietoperz'], ['meduza', 'Meduza'], ['kurczak', 'Kurczaczek'], ['zolw', 'Żółw'], ['feniks', 'Feniks'], ['ufo', 'Mini UFO'], ['voidbot', 'Void Bot'], ['piesek', 'Piesek'], ['rybka', 'Rybka w kuli'], ['dino', 'Dinozaur'], ['rakieta', 'Mini rakieta']] },
   { id: 'emote', name: 'Emotki', items: EMOTE_NAMES },
-  { id: 'fx', name: 'Efekty', items: [['orbity', 'Orbity'], ['aura', 'Aura'], ['ogien', 'Pierścień ognia'], ['blyskawice', 'Błyskawice'], ['serca', 'Serduszka'], ['nuty', 'Nuty'], ['snieg', 'Śnieżyca'], ['liscie', 'Jesienne liście'], ['babelki', 'Bąbelki'], ['runy', 'Runy'], ['pyl', 'Gwiezdny pył'], ['tornado', 'Tornado'], ['krag', 'Magiczny krąg'], ['motylki', 'Motylki'], ['swietliki', 'Świetliki'], ['dziura', 'Czarna dziura'], ['platki', 'Płatki wiśni'], ['konfetti', 'Konfetti'], ['chmurka', 'Deszczowa chmurka']] },
+  { id: 'fx', name: 'Efekty', items: [['orbity', 'Orbity'], ['aura', 'Aura'], ['ogien', 'Pierścień ognia'], ['blyskawice', 'Błyskawice'], ['serca', 'Serduszka'], ['nuty', 'Nuty'], ['snieg', 'Śnieżyca'], ['liscie', 'Jesienne liście'], ['babelki', 'Bąbelki'], ['runy', 'Runy'], ['pyl', 'Gwiezdny pył'], ['tornado', 'Tornado'], ['krag', 'Magiczny krąg'], ['motylki', 'Motylki'], ['swietliki', 'Świetliki'], ['dziura', 'Czarna dziura'], ['platki', 'Płatki wiśni'], ['konfetti', 'Konfetti'], ['chmurka', 'Deszczowa chmurka'], ['fajerwerki', 'Fajerwerki'], ['dna', 'Spirala DNA'], ['gwiazdki', 'Gwiazdki nad głową'], ['iskry', 'Iskry'], ['kostki', 'Lewitujące kostki']] },
 ];
 const build = (cat, id) => cat === 'cape' ? (() => { const c = makeCape(); c.fn = CAPES.find(x => x[0] === id)[2]; return c; })() : cat === 'wings' ? makeWings(id) : cat === 'hat' ? makeHat(id) : cat === 'pet' ? makePet(id) : makeFx(id);
 

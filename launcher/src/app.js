@@ -621,17 +621,11 @@ $('dropzone').onclick = () => toast('Złap plik .jar lub .zip w Eksploratorze i 
 // ───────── „Co nowego” po aktualizacji ─────────
 
 const WHATS_NEW = [
-  'Void Client 2.0: zupełnie nowy wygląd launchera – pasek z ikonami, animowane tło, nowe karty i przyciski',
-  'Szybsze wejście na serwer: Fast IP Ping usuwa 1–5 s czekania przy łączeniu po IP',
-  'Szybszy start gry: Java zapamiętuje wczytane klasy (Opcje → Szybszy start gry)',
-  'Szybki start launchera: czeka w tle i otwiera się od razu (do włączenia w Opcjach)',
-  'Kosmetyki: 36 animowanych peleryn, 55 skrzydeł (w tym 16 małych, 16 w pełnym 3D), czapki, zwierzaki, efekty i 64 emotki – zapisują się same',
-  'Koło emotek: ustawiasz w Kosmetyki → Emotki (kliknij pole, potem emotkę albo przeciągnij)',
-  'Twoja postać 3D z prawdziwym skinem i założonymi kosmetykami',
-  'Pomocnik przy crashu: mówi, który mod wysypał grę, i wyłącza go jednym kliknięciem',
-  'Opcje: tryb wydajności (Jakość / Zrównoważony / Maks. FPS), wyższy priorytet gry, płynność bez przycięć (ZGC)',
-  'Replay: przełącznik w Opcjach instaluje ReplayMod',
-  '12 nowych nieb w grze'
+  '28 nowych kosmetyków: 8 peleryn (m.in. Fajerwerki, Cyfrowy deszcz, Choinka), 5 skrzydeł, 6 czapek, 4 zwierzaki i 5 efektów',
+  'HUD w grze nie ucieka już przy zmianie skali GUI (1/2/3/4) – scoreboard i inne elementy zostają na swoim miejscu',
+  'Kierunki świata po angielsku: N, E, S, W (z osią, np. N -Z)',
+  'Klawisze modułów: każdy moduł włączysz własnym klawiszem albo przyciskiem myszy (środkowy, boczne) – w ustawieniach modułu',
+  'Kilka gier naraz: Opcje → Kilka gier naraz, do tego drugie konto Microsoft i przycisk „Kolejna gra”'
 ];
 
 function showWhatsNew(version) {
