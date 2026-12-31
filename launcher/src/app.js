@@ -600,7 +600,7 @@ const WHATS_NEW = [
   'Klawisze modułów: każdy moduł włączysz własnym klawiszem albo przyciskiem myszy (środkowy, boczne) – w ustawieniach modułu',
   'Kilka gier naraz: Opcje → Kilka gier naraz i przycisk „Kolejna gra”; konto (też non-premium) zmienisz w grze',
   'Czat ze znajomymi: w launcherze (Znajomi → Czat) i w grze (prawy Shift → Znajomi), z powiadomieniami',
-  '12 animowanych nicków nad głową (Tęcza, Ogień, Lód, Złoto, Glitch…) – widzą je wszyscy gracze Void',
+  '18 animowanych nicków nad głową (Tęcza, Ogień, Lód, Złoto, Glitch, Neon…) – widzą je wszyscy gracze Void',
   'Klipy: F8 w grze zapisuje ostatnie 30 sekund do pliku – włączysz w Opcjach',
   'Nowe kosmetyki: 6 plecaków (jetpack, gitara, miecz…), 6 aur pod stopami, 5 śladów za plecami i własny status nad głową',
   'Zwierzaki reagują: przy emotce skaczą i krążą wokół Ciebie, przy kucaniu siadają przy nodze',
@@ -614,7 +614,8 @@ const WHATS_NEW = [
   'Opcja: uruchamiaj launcher razem z Windowsem (schowany w zasobniku)',
   'Skok w nadprzestrzeń po kliknięciu GRAJ',
   'Pasek bossa w stylu Void: procenty, poświata i płynne ubywanie życia',
-  'Menu Minecrafta w kolorach Void: przyciski, suwaki, pola tekstowe i tła (1.20.2+)'
+  'Menu Minecrafta w kolorach Void: przyciski, suwaki, pola tekstowe i tła (1.20.2+)',
+  '69 nowych kosmetyków – razem 331: 14 peleryn, 16 skrzydeł, 10 czapek, 6 zwierzaków, 6 plecaków, 6 aur, 5 śladów i 6 nicków'
 ];
 
 function showWhatsNew(version) {

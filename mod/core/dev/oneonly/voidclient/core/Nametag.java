@@ -12,7 +12,7 @@ public final class Nametag {
     private Nametag() {}
 
     /** Style w kolejności z names.json. */
-    public static final String[] STYLES = {"void", "tecza", "ogien", "lod", "zloto", "toksyk", "ocean", "zachod", "galaktyka", "cukierek", "puls", "glitch"};
+    public static final String[] STYLES = {"void", "tecza", "ogien", "lod", "zloto", "toksyk", "ocean", "zachod", "galaktyka", "cukierek", "puls", "glitch", "neon", "krew", "mieta", "lawenda", "zmierzch", "diament"};
 
     /** Czy pokazać nick nad własną głową (gra domyślnie go chowa). */
     public static boolean showSelf(UUID id) {
@@ -124,6 +124,12 @@ public final class Nametag {
                 double r = rnd(i, ms / 100);
                 return r < 0.1 ? 0x22D3EE : r < 0.2 ? 0xF43F5E : 0xE5E7EB;
             }
+            case "neon": { double f = rnd(0, ms / 120) < 0.06 ? 0.3 : 1; return mix(0x000000, mix(0x22D3EE, 0xF0ABFC, wave(p * 0.8 + t / 2)), f); }
+            case "krew": return mix(0x7F1D1D, 0xEF4444, wave(p * 1.3 - t * 0.8) * 0.8 + shine(p, t, 3) * 0.4);
+            case "mieta": return mix(0x34D399, 0xECFDF5, Math.max(0.25 * wave(p - t / 3), shine(p, t, 2.4)));
+            case "lawenda": return mix(0xA78BFA, 0xF5D0FE, wave(p * 1.5 + t / 2));
+            case "zmierzch": return mix(0x1E3A8A, 0xC084FC, wave(p - t / 3.5));
+            case "diament": return rnd(i, ms / 200) < 0.1 ? 0xFFFFFF : mix(0x67E8F9, 0xE0F2FE, Math.max(0.3 * wave(p + t / 2), shine(p, t, 1.8)));
             default: return mix(Theme.accent() & 0xFFFFFF, 0xF0ABFC, wave(p + t / 3));
         }
     }
