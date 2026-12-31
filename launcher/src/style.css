@@ -503,3 +503,21 @@ dialog.doctor:not([open]) { display: none; }
 .mg small { display: block; margin-top: 5px; font-size: 11px; color: var(--mut); }
 .mg-x { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 7px; border: 1px solid var(--line2); background: rgba(16, 9, 31, .7); color: var(--mut); font-size: 13px; line-height: 1; }
 @media (max-width: 760px) { .mg { display: none; } }
+
+/* Moje paczki zasobów */
+body.packs-mode .results { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+body.packs-mode #moreBtn { display: none; }
+.results.busy .pk button:not(.pk-del) { opacity: .45; pointer-events: none; }
+.pk-bar { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; margin: 6px 2px 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
+.pk-bar b { font-weight: 700; } .pk-bar i { font-style: normal; color: var(--acc3); margin-left: 6px; }
+.pk-bar .vbtn { text-transform: none; letter-spacing: 0; }
+.mod.pk { padding: 10px 12px; gap: 12px; }
+.mod.pk img.pix { image-rendering: pixelated; width: 44px; height: 44px; }
+.mod.pk .ph { width: 44px; height: 44px; }
+.mod.pk.on { border-color: rgba(167, 139, 250, .38); background: linear-gradient(90deg, rgba(124, 58, 237, .14), rgba(255, 255, 255, .03)); }
+.pk-n { width: 20px; text-align: center; font-weight: 800; font-size: 13px; color: var(--acc3); flex-shrink: 0; }
+.pk-ord { display: flex; flex-direction: column; gap: 3px; }
+.mod .pk-ord button { height: 17px; width: 28px; padding: 0; font-size: 9px; line-height: 1; border-radius: 6px; background: rgba(167, 139, 250, .14); box-shadow: none; color: var(--acc3); }
+.mod .pk-ord button:disabled { opacity: .3; }
+.mod button.pk-del { width: 36px; padding: 0; font-size: 18px; }
+.pk-empty { padding: 14px; font-size: 13px; }

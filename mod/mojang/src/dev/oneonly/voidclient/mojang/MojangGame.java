@@ -363,6 +363,18 @@ public final class MojangGame implements Game {
     }
 
     @Override
+    public void playSoundAt(java.util.UUID player, String soundId, float volume, float pitch) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || player == null) return;
+        net.minecraft.world.entity.player.Player p = mc.level.getPlayerByUUID(player);
+        net.minecraft.resources.Identifier id = net.minecraft.resources.Identifier.tryParse(soundId);
+        if (p == null || id == null) return;
+        mc.getSoundManager().play(new net.minecraft.client.resources.sounds.SimpleSoundInstance(net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id),
+                net.minecraft.sounds.SoundSource.PLAYERS, volume, pitch, net.minecraft.client.resources.sounds.SoundInstance.createUnseededRandom(),
+                p.getX(), p.getY() + 1, p.getZ()));
+    }
+
+    @Override
     public float saturation() {
         var p = mc().player;
         var gm = mc().gameMode;

@@ -48,6 +48,7 @@ public final class VoidCore {
         status();
         try { Screenshots.tick(game); } catch (Throwable ignored) {}
         try { VoidNet.tick(game); } catch (Throwable ignored) {}
+        try { dev.oneonly.voidclient.core.cosmetic.EmoteSounds.tick(game); } catch (Throwable ignored) {}
         try { FriendChat.tick(game, dev.oneonly.voidclient.core.gui.GuiController.chatVisible()); } catch (Throwable ignored) {}
         if (!game.hasPlayer()) {
             Tps.reset();

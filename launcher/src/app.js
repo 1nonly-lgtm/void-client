@@ -479,6 +479,10 @@ async function runSearch(more = false) {
   if (!more) { modOffset = 0; box.innerHTML = SKELETON; }
   $('moreBtn').classList.add('hidden');
 
+  document.body.classList.toggle('packs-mode', modType === 'packs');
+  $('searchInput').placeholder = modType === 'packs' ? 'Szukaj w swoich paczkach…' : 'Szukaj na Modrinth, np. sodium, minimapa, shadery…';
+  if (modType === 'packs') { await renderPacks(seq, p); return; }
+
   if (modType === 'installed') {
     const list = await refreshInstalled();
     if (seq !== searchSeq) return;
@@ -535,6 +539,70 @@ $('results').addEventListener('click', async e => {
   }
 });
 
+// ───────── Moje paczki zasobów: włączanie i kolejność bez wchodzenia do gry ─────────
+
+let packsState = null; // { packs, enabled, running, hasOptions }
+
+function packCard(pk, on, i, n) {
+  const icon = pk.icon ? `<img src="${pk.icon}" alt="" class="pix">` : `<div class="ph" aria-hidden="true">${esc((pk.name || '?')[0])}</div>`;
+  const size = pk.size ? ` · ${(pk.size / 1048576).toFixed(pk.size > 10485760 ? 0 : 1)} MB` : ' · folder';
+  const ord = on ? `<div class="pk-ord"><button type="button" class="pk-mv" data-mv="-1" data-id="${esc(pk.id)}" ${i === 0 ? 'disabled' : ''} aria-label="Wyżej" title="Wyżej (ważniejsza)">▲</button><button type="button" class="pk-mv" data-mv="1" data-id="${esc(pk.id)}" ${i === n - 1 ? 'disabled' : ''} aria-label="Niżej" title="Niżej">▼</button></div>` : '';
+  return `<div class="mod pk${on ? ' on' : ''}" data-pk="${esc(pk.id)}">${on ? `<span class="pk-n">${i + 1}</span>` : ''}${icon}<div class="info"><b>${esc(pk.name)}</b>${pk.desc ? `<span>${esc(pk.desc)}</span>` : ''}<small>${pk.format ? 'format ' + pk.format : 'paczka'}${size}</small></div>${ord}<button type="button" class="${on ? 'done' : ''}" data-pktog="${esc(pk.id)}">${on ? 'Wyłącz' : 'Włącz'}</button><button type="button" class="remove pk-del" data-pkdel="${esc(pk.file)}" aria-label="Usuń do kosza" title="Usuń (do kosza)">×</button></div>`;
+}
+
+async function renderPacks(seq, p) {
+  const box = $('results');
+  let st;
+  try { st = await window.api.packsList(p.id); } catch (e) { if (seq === searchSeq) box.innerHTML = `<div class="empty">Nie udało się wczytać paczek.<br>${esc(e.message)}</div>`; return; }
+  if (seq !== searchSeq) return;
+  packsState = st;
+  const q = $('searchInput').value.trim().toLowerCase();
+  const match = pk => !q || pk.name.toLowerCase().includes(q) || (pk.desc || '').toLowerCase().includes(q);
+  const byId = new Map(st.packs.map(x => [x.id, x]));
+  const on = st.enabled.map(id => byId.get(id)).filter(Boolean);
+  const off = st.packs.filter(x => !st.enabled.includes(x.id));
+  $('modsHint').textContent = st.running
+    ? `Gra profilu „${p.name}” jest włączona – zmieniaj paczki w grze albo ją zamknij.`
+    : st.hasOptions ? `Paczki profilu „${p.name}” · na górze najważniejsza · zmiany działają od następnego uruchomienia`
+      : `Profil „${p.name}” nie był jeszcze uruchomiony – wybrane paczki włączą się po pierwszym starcie gry`;
+  box.innerHTML = `<div class="pk-bar"><b>Włączone <i>${on.length}</i></b><button type="button" class="vbtn" id="pkFolder">Otwórz folder</button></div>`
+    + (on.filter(match).length ? on.map((pk, i) => match(pk) ? packCard(pk, true, i, on.length) : '').join('') : '<div class="empty pk-empty">Żadna paczka nie jest włączona – gra wygląda jak zwykły Minecraft.</div>')
+    + `<div class="pk-bar"><b>Dostępne <i>${off.length}</i></b></div>`
+    + (off.filter(match).length ? off.filter(match).map(pk => packCard(pk, false)).join('') : `<div class="empty pk-empty">${st.packs.length ? 'Wszystkie paczki są włączone.' : 'Brak paczek. Znajdź je w „Resource packi” albo przeciągnij tu plik .zip.'}</div>`);
+  box.classList.toggle('busy', !!st.running);
+}
+
+async function packsSave(enabled) {
+  const p = S.profiles.find(x => x.id === modsProfileId()) || profile();
+  try {
+    await window.api.packsSet(p.id, enabled);
+    packsState.enabled = enabled;
+    runSearch();
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+$('results').addEventListener('click', async e => {
+  if (modType !== 'packs' || !packsState) return;
+  if (e.target.closest('#pkFolder')) { window.api.packsFolder(modsProfileId()); return; }
+  const tog = e.target.closest('[data-pktog]'), mv = e.target.closest('[data-mv]'), del = e.target.closest('[data-pkdel]');
+  const en = [...packsState.enabled];
+  if (tog) {
+    const id = tog.dataset.pktog, i = en.indexOf(id);
+    if (i >= 0) en.splice(i, 1); else en.unshift(id); // nowa włączona trafia na górę, jak w grze
+    if (window.voidSfx) voidSfx.equip(i < 0);
+    packsSave(en);
+  } else if (mv) {
+    const id = mv.dataset.id, i = en.indexOf(id), j = i + +mv.dataset.mv;
+    if (i < 0 || j < 0 || j >= en.length) return;
+    [en[i], en[j]] = [en[j], en[i]];
+    packsSave(en);
+  } else if (del) {
+    const file = del.dataset.pkdel;
+    if (!confirm(`Przenieść paczkę „${file}” do kosza?`)) return;
+    try { await window.api.packsTrash(modsProfileId(), file); toast('Przeniesiono do kosza'); runSearch(); } catch (err) { toast(err.message, 'err'); }
+  }
+});
+
 // ───────── Przeciąganie plików (mody, shadery, resource packi) ─────────
 
 const TYPE_PL = { mod: 'mod', shader: 'shader', resourcepack: 'resource pack' };
@@ -584,7 +652,7 @@ document.addEventListener('drop', async e => {
     if (bad.length) msg += (msg ? ' · ' : '') + bad.map(r => r.error).join(' · ');
     toast(msg || 'Nic nie dodano', ok.length && !bad.length ? 'ok' : bad.length ? 'err' : '');
     if (ok.length) document.querySelectorAll('.dropzone').forEach(z => { z.classList.remove('done'); void z.offsetWidth; z.classList.add('done'); });
-    if (modsLoaded && modType === 'installed') runSearch();
+    if (modsLoaded && (modType === 'installed' || modType === 'packs')) runSearch();
   } catch (err) {
     toast(err.message, 'err');
   }
@@ -615,6 +683,8 @@ const WHATS_NEW = [
   'Skok w nadprzestrzeń po kliknięciu GRAJ',
   'Pasek bossa w stylu Void: procenty, poświata i płynne ubywanie życia',
   'Menu Minecrafta w kolorach Void: przyciski, suwaki, pola tekstowe i tła (1.20.2+)',
+  'Moje paczki: włączaj resource packi i ustawiaj ich kolejność prosto w launcherze (Mody → Moje paczki)',
+  'Emotki z dźwiękiem – muzyczka i efekty z gry, słyszą je gracze Void (w grze: Opcje → Dźwięki emotek)',
   '44 memiczne peleryny i małe skrzydła – razem 375: GG, XD, LOL, EZ, AFK, Błąd 404, Niebieski ekran, Lag, Do góry, Ping 999, NOOB, kotek, kaczuszka, banan, pizza i 28 nowych małych skrzydeł',
   '69 nowych kosmetyków – razem 331: 14 peleryn, 16 skrzydeł, 10 czapek, 6 zwierzaków, 6 plecaków, 6 aur, 5 śladów i 6 nicków'
 ];

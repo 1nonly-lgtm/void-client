@@ -100,6 +100,8 @@ public final class Emotes {
         PLAYING.put(player, new Playing(id, d, ageMs));
     }
 
+    public static java.util.Set<Map.Entry<UUID, Playing>> playingAll() { return PLAYING.entrySet(); }
+
     public static Playing playing(UUID player) { return player == null ? null : PLAYING.get(player); }
 
     /**

@@ -1207,7 +1207,7 @@ function renderChips() {
   if (sumEl) sumEl.textContent = on.map(c => nameOf(c.id)).join(' · ') || 'bez kosmetyków';
 }
 tabsEl.addEventListener('click', e => { const b = e.target.closest('.ct'); if (!b) return; cur = b.dataset.c; renderTabs(); renderGrid(); });
-gridEl.addEventListener('click', e => { const b = e.target.closest('.it'); if (!b) return; const id = b.dataset.id; if (cur === 'emote') { setWear('emote', id); vKos.idle = 0; renderGrid(); renderChips(); return; } const wasOn = equip[cur] === id; setWear(cur, wasOn ? null : id); if (window.voidSfx) voidSfx.equip(!wasOn); vKos.idle = 0; renderGrid(); renderChips(); });
+gridEl.addEventListener('click', e => { const b = e.target.closest('.it'); if (!b) return; const id = b.dataset.id; if (cur === 'emote') { setWear('emote', id); if (window.voidSfx && voidSfx.emote) voidSfx.emote(id); vKos.idle = 0; renderGrid(); renderChips(); return; } const wasOn = equip[cur] === id; setWear(cur, wasOn ? null : id); if (window.voidSfx) voidSfx.equip(!wasOn); vKos.idle = 0; renderGrid(); renderChips(); });
 chipsEl.addEventListener('click', e => { const c = e.target.closest('.wchip'); if (!c) return; setWear(c.dataset.c, null); renderGrid(); renderChips(); });
 renderTabs(); renderGrid(); renderChips();
 
@@ -1278,7 +1278,7 @@ function gkRender() {
 }
 if (gkGrid) {
   gkChips.addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; gCur = c.dataset.c; gkRender(); if (window.voidSfx) voidSfx.nav(); });
-  gkGrid.addEventListener('click', e => { const b = e.target.closest('.gki'); if (!b) return; const id = b.dataset.id; setWear(gCur, gCur === 'emote' ? id : (equip[gCur] === id ? null : id)); if (vGui) vGui.idle = 0; gkRender(); renderGrid(); renderChips(); gkSave.classList.add('on'); clearTimeout(saveT); saveT = setTimeout(() => gkSave.classList.remove('on'), 1600); if (window.voidSfx) voidSfx.equip(gCur === 'emote' || equip[gCur] === id); });
+  gkGrid.addEventListener('click', e => { const b = e.target.closest('.gki'); if (!b) return; const id = b.dataset.id; setWear(gCur, gCur === 'emote' ? id : (equip[gCur] === id ? null : id)); if (vGui) vGui.idle = 0; gkRender(); renderGrid(); renderChips(); gkSave.classList.add('on'); clearTimeout(saveT); saveT = setTimeout(() => gkSave.classList.remove('on'), 1600); if (window.voidSfx) { if (gCur === 'emote' && voidSfx.emote) voidSfx.emote(id); else voidSfx.equip(equip[gCur] === id); } });
   gkRender();
 }
 const _rc = renderChips; renderChips = function () { _rc(); if (gkGrid) gkRender(); };

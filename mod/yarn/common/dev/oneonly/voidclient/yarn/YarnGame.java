@@ -346,6 +346,18 @@ public final class YarnGame implements Game {
     }
 
     @Override
+    public void playSoundAt(java.util.UUID player, String soundId, float volume, float pitch) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.world == null || player == null) return;
+        net.minecraft.entity.player.PlayerEntity p = mc.world.getPlayerByUuid(player);
+        net.minecraft.util.Identifier id = net.minecraft.util.Identifier.tryParse(soundId);
+        if (p == null || id == null) return;
+        mc.getSoundManager().play(new net.minecraft.client.sound.PositionedSoundInstance(net.minecraft.sound.SoundEvent.of(id),
+                net.minecraft.sound.SoundCategory.PLAYERS, volume, pitch, net.minecraft.client.sound.SoundInstance.createRandom(),
+                p.getX(), p.getY() + 1, p.getZ()));
+    }
+
+    @Override
     public float saturation() {
         var p = mc().player;
         var im = mc().interactionManager;

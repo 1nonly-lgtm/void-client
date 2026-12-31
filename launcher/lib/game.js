@@ -326,6 +326,7 @@ async function launch(profile, s, emit, onLine) {
   }
 
   if (profile.optimize) applyFpsPreset(dir, s.perfPreset);
+  try { require('./packs').applyPending(dir); } catch { /* paczki – przy następnym starcie */ }
 
   const { Client } = require('minecraft-launcher-core');
   const launcher = new Client();

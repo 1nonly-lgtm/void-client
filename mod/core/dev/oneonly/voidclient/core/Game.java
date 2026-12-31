@@ -155,6 +155,8 @@ public interface Game {
 
     /** Nasycenie gracza (0–20) albo -1, gdy pasek głodu nie jest widoczny (kreatywny, brak gracza). */
     default float saturation() { return -1; }
+    /** Dźwięk z gry (np. "minecraft:block.note_block.bell") w miejscu gracza o tym UUID – słyszy go tylko ten klient. */
+    default void playSoundAt(java.util.UUID player, String soundId, float volume, float pitch) {}
 
     /** Poziom głodu 0–20. */
     default int food() { return 20; }

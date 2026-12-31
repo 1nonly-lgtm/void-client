@@ -1038,6 +1038,10 @@ public final class GuiController {
         row = bindRow(g, mx, my, x, y + (h + gap) * row, w, h, row, "Klawisz Zoom", "zoom", Keybinds.zoom, clipTop, clipBottom);
         row = bindRow(g, mx, my, x, y + (h + gap) * row, w, h, row, "Klawisz: dodaj waypoint", "waypoint", Keybinds.waypoint, clipTop, clipBottom);
         row = bindRow(g, mx, my, x, y + (h + gap) * row, w, h, row, "Klawisz: koło emotek", "emote", Keybinds.emote, clipTop, clipBottom);
+        optionRow(g, mx, my, x, y + (h + gap) * row, w, h, row++, "Dźwięki emotek", dev.oneonly.voidclient.core.cosmetic.EmoteSounds.enabled ? "Włączone" : "Wyłączone",
+                () -> dev.oneonly.voidclient.core.cosmetic.EmoteSounds.enabled = !dev.oneonly.voidclient.core.cosmetic.EmoteSounds.enabled, clipTop, clipBottom, "Muzyka i efekty przy emotkach – słyszą je tylko gracze Void");
+        optionRow(g, mx, my, x, y + (h + gap) * row, w, h, row++, "Głośność emotek", dev.oneonly.voidclient.core.cosmetic.EmoteSounds.volume + "%",
+                () -> { int v = dev.oneonly.voidclient.core.cosmetic.EmoteSounds.volume; dev.oneonly.voidclient.core.cosmetic.EmoteSounds.volume = v >= 100 ? 10 : v + 10; }, clipTop, clipBottom, "Kliknij, żeby zmienić (10–100%)");
         row = bindRow(g, mx, my, x, y + (h + gap) * row, w, h, row, "Klawisz: kursor (Spotify)", "cursor", Keybinds.cursor, clipTop, clipBottom);
         row = bindRow(g, mx, my, x, y + (h + gap) * row, w, h, row, "Klawisz: zapisz klip (30 s)", "clip", Keybinds.clip, clipTop, clipBottom);
         int bound = 0;

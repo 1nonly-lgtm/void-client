@@ -146,6 +146,40 @@
   // kosmetyk założony: XP; zdjęty: „pop”; powiadomienie (np. wiadomość od znajomego): toast z gry
   sfx.equip = on2 => { if (!ready()) return; if (useMc() && sample(on2 ? 'orb' : 'pop', { pitch: vary(on2 ? 1.1 : 1, 0.3), vol: 0.3 })) return; sfx.click(); };
   sfx.notify = () => { if (!ready()) return; if (useMc() && sample('toast', { vol: 0.4 })) return; sfx.success(); };
+  // emotka w podglądzie: jedna pętla (4 s) dźwięków z gry – ta sama tabela co w modzie (emotesnd.js)
+  let emBuf = {}, emLoaded = false, emSrc = [];
+  async function emLoad() {
+    if (emLoaded || !window.api || !window.api.mcEvents || !window.EMOTE_SND) return;
+    emLoaded = true;
+    try {
+      const raw = await window.api.mcEvents(Object.values(EMOTE_SND.snd));
+      for (const [k, u8] of Object.entries(raw || {})) {
+        try { emBuf[k] = await ctx.decodeAudioData(u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength)); } catch { /* pomijamy */ }
+      }
+      if (!Object.keys(emBuf).length) emLoaded = false; // gra jeszcze nie pobrana – spróbujemy później
+    } catch { emLoaded = false; }
+  }
+  sfx.emote = async id => {
+    emSrc.forEach(s => { try { s.stop(); } catch { /* już zagrał */ } }); emSrc = [];
+    if (!id || !ready() || !window.EMOTE_SND) return;
+    await emLoad();
+    const src = EMOTE_SND.t[id];
+    if (!src) return;
+    const t0 = ctx.currentTime + 0.05;
+    for (const tok of src.split(/\s+/)) {
+      const m = /^([\d.]+)@(\w+)(?:\/(\d+))?(?:\*([\d.]+))?$/.exec(tok);
+      if (!m) continue;
+      const ev = EMOTE_SND.snd[m[2]], b = emBuf[ev];
+      if (!b) continue;
+      const s = ctx.createBufferSource();
+      s.buffer = b;
+      s.playbackRate.value = m[3] !== undefined && ev.includes('note_block') ? Math.pow(2, (+m[3] - 12) / 12) : 1;
+      const g = ctx.createGain(); g.gain.value = (m[4] ? +m[4] : 0.6) * 0.7;
+      s.connect(g); g.connect(master);
+      s.start(t0 + +m[1]);
+      emSrc.push(s);
+    }
+  };
   window.voidSfx = sfx;
 
   document.addEventListener('click', e => {

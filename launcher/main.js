@@ -187,6 +187,32 @@ ipcMain.handle('skin:change', async (_, { slim }) => {
 });
 ipcMain.handle('void:supported', (_, mc) => !!lazy('game').voidBuildFor(mc));
 
+// ───────── Paczki zasobów profilu (lib/packs.js) ─────────
+const packsBusy = id => [...games.values()].some(g => g.profile && g.profile.id === id);
+ipcMain.handle('packs:list', (_, id) => ({ ...lazy('packs').list(lazy('game').instanceDir(id)), running: packsBusy(id) }));
+ipcMain.handle('packs:set', (_, { profileId, enabled }) => {
+  if (packsBusy(profileId)) throw new Error('Zamknij grę tego profilu – gra przy wyjściu nadpisze listę paczek');
+  return lazy('packs').setEnabled(lazy('game').instanceDir(profileId), enabled);
+});
+ipcMain.handle('packs:trash', async (_, { profileId, file }) => {
+  const path = require('path');
+  if (typeof file !== 'string' || !file || file !== path.basename(file) || file.startsWith('.')) throw new Error('Zła nazwa paczki');
+  const dir = lazy('game').instanceDir(profileId);
+  const full = path.join(dir, 'resourcepacks', file);
+  if (!require('fs').existsSync(full)) return { ok: true };
+  await shell.trashItem(full); // do kosza – da się przywrócić
+  if (!packsBusy(profileId)) {
+    const p = lazy('packs');
+    p.setEnabled(dir, p.list(dir).enabled.filter(x => x !== 'file/' + file));
+  }
+  return { ok: true };
+});
+ipcMain.handle('packs:folder', (_, id) => {
+  const dir = require('path').join(lazy('game').instanceDir(id), 'resourcepacks');
+  require('fs').mkdirSync(dir, { recursive: true });
+  return shell.openPath(dir);
+});
+
 ipcMain.handle('profile:folder', (_, id) => {
   const dir = lazy('game').instanceDir(id);
   require('fs').mkdirSync(dir, { recursive: true });
@@ -287,6 +313,7 @@ ipcMain.handle('game:launch', async (_, arg) => {
   const launchedAt = Date.now();
   proc.on('close', code => {
     games.delete(gid);
+    try { lazy('packs').applyPending(lazy('game').instanceDir(profile.id)); } catch { /* nic */ }
     running = [...games.values()].pop() || null;
     let crash = null;
     if (code && code !== 0) {
@@ -481,6 +508,12 @@ ipcMain.handle('chat:inbox', () => inbox);
 ipcMain.handle('sfx:mc', () => {
   const s = lazy('mcsounds').load(lazy('game').ROOT);
   if (!s) return null;
+  const out = {};
+  for (const [k, b] of Object.entries(s)) out[k] = new Uint8Array(b.buffer, b.byteOffset, b.byteLength);
+  return out;
+});
+ipcMain.handle('sfx:mcEvents', (_, list) => {
+  const s = lazy('mcsounds').events(lazy('game').ROOT, Array.isArray(list) ? list : []);
   const out = {};
   for (const [k, b] of Object.entries(s)) out[k] = new Uint8Array(b.buffer, b.byteOffset, b.byteLength);
   return out;
