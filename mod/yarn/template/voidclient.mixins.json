@@ -22,7 +22,8 @@
     "CapeMixin",
     "EmoteModelMixin",
     "EmoteBodyMixin",
-    "NametagMixin"
+    "NametagMixin",
+    "BossBarMixin"
   ],
   "injectors": {
     "defaultRequire": 0

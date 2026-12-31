@@ -53,6 +53,7 @@ public final class Modules {
     public static final Mining MINING = add(new Mining());
     public static final Simple SATURATION = add(new Simple("saturation", "Nasycenie", "Złota obwódka na pasku głodu – ile jeszcze nie zgłodniejesz", true));
     public static final Simple NAMETAG = add(new Simple("nametag", "Własny nick nad głową", "Twój nick widoczny w F5 – z gradientem w kolorze akcentu", true));
+    public static final Simple BOSSBAR = add(new Simple("bossbar", "Pasek bossa Void", "Pasek bossa z procentami, poświatą i płynnym ubywaniem życia", true));
     public static final Simple CAPE3D = add(new Simple("cape3d", "Falująca peleryna", "Peleryny Void falują jak materiał i mają grubość (widzisz to Ty)", true));
     public static final Simple HEARTS = add(new Simple("hearts", "Animowane serca", "Serca pękają przy obrażeniach, iskrzą przy leczeniu i biją, gdy masz mało życia", true));
     public static final Simple PAUSE_MENU = add(new Simple("pausemenu", "Menu pauzy Void", "Fioletowa mgła, gwiazdy, logo i świecące przyciski w menu pod Esc", true));

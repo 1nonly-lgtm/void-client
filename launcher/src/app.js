@@ -230,7 +230,7 @@ $('playBtn').onclick = async () => {
   $('crashBox').classList.add('hidden');
   if (!S.account) { toast('Najpierw zaloguj się kontem Microsoft (prawy górny róg)', 'err'); $('accountBtn').focus(); return; }
   running = true;
-  try { const r = $('playBtn').getBoundingClientRect(); window.voidFx?.boom(r.left + r.width / 2, r.top + r.height / 2, 1); window.voidSfx?.play(); } catch {}
+  try { const r = $('playBtn').getBoundingClientRect(); window.voidFx?.boom(r.left + r.width / 2, r.top + r.height / 2, 1); window.voidWarp?.(r.left + r.width / 2, r.top + r.height / 2); window.voidSfx?.play(); } catch {}
   setPhase('loading');
   $('barFill').style.width = '0%';
   $('loadText').textContent = 'Przygotowanie…';
@@ -611,7 +611,10 @@ const WHATS_NEW = [
   'Muzyka w grze: oprócz Spotify także YouTube Music, YouTube, SoundCloud i inne odtwarzacze',
   'Nowa plansza ładowania i ekran wczytywania świata z wskazówkami, menu pauzy w stylu Void',
   'Animowane serca (pękają, iskrzą, biją przy małym życiu) i falujące peleryny 3D',
-  'Opcja: uruchamiaj launcher razem z Windowsem (schowany w zasobniku)'
+  'Opcja: uruchamiaj launcher razem z Windowsem (schowany w zasobniku)',
+  'Skok w nadprzestrzeń po kliknięciu GRAJ',
+  'Pasek bossa w stylu Void: procenty, poświata i płynne ubywanie życia',
+  'Menu Minecrafta w kolorach Void: przyciski, suwaki, pola tekstowe i tła (1.20.2+)'
 ];
 
 function showWhatsNew(version) {

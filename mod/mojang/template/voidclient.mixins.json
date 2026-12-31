@@ -20,7 +20,8 @@
     "EmoteModelMixin",
     "EmoteBodyMixin",
     "NametagMixin",
-    "OutlineMixin"
+    "OutlineMixin",
+    "BossBarMixin"
   ],
   "injectors": {
     "defaultRequire": 0
