@@ -3,185 +3,233 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Void Client 2.0 – launcher Minecraft by 1nonly $</title>
-<meta name="description" content="Void Client 2.0 – darmowy launcher Minecraft: nowe menu pod prawym Shiftem, kosmetyki widoczne dla znajomych, Spotify w grze, waypointy i tryb Maks. FPS. by: 1nonly $">
-<meta property="og:title" content="Void Client 2.0">
-<meta property="og:description" content="Wejdź w pustkę. Darmowy launcher Minecraft z kosmetykami, Spotify w grze i trybem Maks. FPS.">
-<meta property="og:image" content="img/launcher.jpg">
-<meta name="theme-color" content="#07050d">
+<title>Void Client 3.0 – launcher Minecraft by 1nonly $</title>
+<meta name="description" content="Void Client 3.0 – darmowy launcher Minecraft: menu pod prawym Shiftem, 262 kosmetyki widoczne dla znajomych, czat ze znajomymi w grze, klipy z ostatnich 30 sekund i tryb Maks. FPS. by: 1nonly $">
+<meta property="og:title" content="Void Client 3.0">
+<meta property="og:description" content="Launcher do Minecrafta, który wygląda jak z kosmosu. Kosmetyki, czat w grze, klipy i maksymalne FPS.">
+<meta property="og:image" content="img/launcher3.jpg">
+<meta name="theme-color" content="#05030b">
 <link rel="icon" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
 @font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(fonts/Inter-Regular.woff) format("woff")}
 @font-face{font-family:Inter;font-weight:600;font-display:swap;src:url(fonts/Inter-SemiBold.woff) format("woff")}
 @font-face{font-family:Inter;font-weight:700;font-display:swap;src:url(fonts/Inter-Bold.woff) format("woff")}
 @font-face{font-family:Inter;font-weight:800 900;font-display:swap;src:url(fonts/Inter-ExtraBold.woff) format("woff")}
-:root{color-scheme:dark}
+:root{color-scheme:dark;--ink:#f4f1ff;--mut:#a79fc4;--soft:#cfc6ea;--line:rgba(255,255,255,.1);--glass:rgba(20,10,35,.55);--pink:#e879f9;--vio:#7c3aed;--ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.3,1.4,.5,1);--disp:"Space Grotesk",Inter,system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth}
-body{margin:0;background:#07050d;color:#f3f0fa;font:16px/1.55 Inter,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
-a{color:inherit}
-#bgcv{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
-.veil{position:fixed;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(7,5,13,0) 0,rgba(7,5,13,.35) 60vh,rgba(7,5,13,.82) 100vh)}
-.ws{position:relative;z-index:1}
-.wsec2,.wstats,.wft{max-width:1200px;margin-left:auto;margin-right:auto}
-.whin{max-width:1200px;margin:0 auto;padding:40px clamp(16px,4vw,48px)}
-.wsec2{background:transparent}
-.sh{background:linear-gradient(100deg,#c4b5fd 20%,#fff 40%,#f0abfc 55%,#c4b5fd 75%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
-@keyframes shine{to{background-position:-250% 0}}
-@keyframes sheen{0%,60%{left:-70px}100%{left:340px}}
+body{margin:0;background:#05030b;color:var(--ink);font:16px/1.55 Inter,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit;text-decoration:none}
+img{max-width:100%}
+:focus-visible{outline:2px solid var(--pink);outline-offset:3px}
+#bgcv{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.55}
+.neb{position:fixed;inset:-20%;z-index:0;pointer-events:none;filter:blur(50px)}
+.neb.a{background:radial-gradient(30% 28% at 30% 28%,rgba(192,38,211,.5),transparent 70%),radial-gradient(28% 26% at 72% 22%,rgba(124,58,237,.55),transparent 70%),radial-gradient(24% 22% at 55% 62%,rgba(236,72,153,.28),transparent 70%);animation:drift 24s ease-in-out infinite}
+.neb.b{background:radial-gradient(26% 24% at 20% 75%,rgba(124,58,237,.35),transparent 70%),radial-gradient(24% 24% at 85% 70%,rgba(192,38,211,.3),transparent 70%);animation:drift2 30s ease-in-out infinite}
+@keyframes drift{50%{transform:translate(-4%,3%) scale(1.12)}}
+@keyframes drift2{50%{transform:translate(5%,-4%) rotate(10deg)}}
 @keyframes spin{to{transform:rotate(360deg)}}
-@keyframes glow{50%{opacity:.6}}
-.ped{position:absolute;width:240px;height:240px;transform:scaleY(.3);pointer-events:none}
+@keyframes rise{from{opacity:0;transform:translateY(30px);filter:blur(10px)}}
+@keyframes shine{to{background-position:200% 50%}}
+@keyframes glow{50%{opacity:.55}}
+.wrap{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,32px)}
+
+/* dok (menu) */
+.dock{position:sticky;top:16px;z-index:10;margin:20px auto 0;width:max-content;max-width:100%;display:flex;align-items:center;gap:4px;padding:7px;border-radius:22px;border:1px solid rgba(255,255,255,.12);background:rgba(20,10,35,.55);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 20px 60px rgba(0,0,0,.45);flex-wrap:wrap;justify-content:center}
+.dock img{width:38px;height:38px;border-radius:12px;margin:0 6px 0 3px}
+.dock a{padding:10px 15px;border-radius:14px;font-size:14px;font-weight:600;transition:transform .25s var(--spring),background .2s}
+.dock a:hover{transform:translateY(-4px) scale(1.12);background:rgba(232,121,249,.2)}
+.dock a.dl{background:linear-gradient(135deg,#c026d3,var(--vio));color:#fff;font-weight:700}
+
+/* hero */
+.hero{position:relative;text-align:center;padding:110px 0 60px}
+.orb{position:absolute;left:50%;border-radius:50%;pointer-events:none}
+.orb.o1{top:50px;width:620px;height:620px;margin-left:-310px;border:1px solid rgba(240,171,252,.22);animation:spin 40s linear infinite}
+.orb.o2{top:130px;width:460px;height:460px;margin-left:-230px;border:1px dashed rgba(167,139,250,.25);animation:spin 26s linear infinite reverse}
+.orb i{position:absolute;border-radius:50%}
+.orb.o1 i{top:-5px;left:50%;width:10px;height:10px;background:#f0abfc;box-shadow:0 0 18px #f0abfc}
+.orb.o2 i{bottom:-4px;left:30%;width:8px;height:8px;background:#a855f7;box-shadow:0 0 14px #a855f7}
+.hin{position:relative;animation:rise 1s var(--ease) both}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:99px;border:1px solid rgba(240,171,252,.35);background:rgba(192,38,211,.12);font-size:13px;font-weight:600;color:#f5d0fe;margin-bottom:26px}
+.chip i{width:7px;height:7px;border-radius:50%;background:#86efac;box-shadow:0 0 10px #86efac}
+h1{margin:0;font-family:var(--disp);font-size:clamp(76px,13vw,160px);line-height:.9;font-weight:700;letter-spacing:-.05em;background:linear-gradient(90deg,#f5d0fe,#e879f9,#a855f7,#f5d0fe);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 8s linear infinite}
+.lead{margin:28px auto 36px;max-width:640px;font-size:clamp(17px,2vw,20px);color:var(--soft)}
+.btns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.bt{display:inline-flex;align-items:center;gap:10px;padding:19px 36px;border-radius:18px;font-size:18px;font-weight:800;transition:transform .25s var(--spring),box-shadow .25s}
+.bt.p{background:linear-gradient(135deg,var(--pink),var(--vio));color:#fff;box-shadow:0 20px 60px rgba(192,38,211,.5)}
+.bt.p:hover{transform:translateY(-3px);box-shadow:0 26px 70px rgba(192,38,211,.65)}
+.bt.g{border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);font-weight:600;backdrop-filter:blur(10px)}
+.bt.g:hover{transform:translateY(-3px);background:rgba(255,255,255,.09)}
+.meta{display:block;margin-top:18px;font-size:13px;color:var(--mut)}
+.shot{position:relative;max-width:1080px;margin:0 auto 100px;perspective:1600px}
+.shot::before{content:"";position:absolute;inset:10% 5% -5%;background:radial-gradient(closest-side,rgba(192,38,211,.45),transparent);filter:blur(40px);animation:glow 6s ease-in-out infinite}
+.shot img{position:relative;display:block;width:100%;height:auto;border-radius:22px;border:1px solid rgba(240,171,252,.3);box-shadow:0 60px 140px rgba(124,58,237,.45),0 0 0 8px rgba(255,255,255,.03);transform:rotateX(14deg);transform-origin:50% 0;transition:transform 1.2s var(--ease)}
+.shot.in img{transform:rotateX(4deg)}
+
+/* liczby */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0 auto 110px}
+.stats div{padding:22px;border-radius:20px;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(12px);text-align:center}
+.stats b{display:block;font-family:var(--disp);font-size:44px;line-height:1.1}
+.stats span{color:var(--mut);font-size:14px}
+
+/* sekcje */
+section{scroll-margin-top:90px}
+h2{margin:0 0 12px;font-family:var(--disp);font-size:clamp(36px,5vw,56px);font-weight:700;letter-spacing:-.04em;line-height:1.05}
+.sub{margin:0 auto 40px;color:var(--mut);font-size:17px;max-width:600px}
+.c{text-align:center}
+.bento{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(190px,auto);gap:16px;margin-bottom:110px}
+.tile{border-radius:24px;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(14px);padding:24px;transition:transform .3s var(--ease),border-color .3s}
+.tile:hover{transform:translateY(-4px);border-color:rgba(232,121,249,.55)}
+.tile h3{margin:0 0 6px;font-size:19px}
+.tile p{margin:0;color:var(--mut);font-size:14.5px}
+.tile.w2{grid-column:span 2}
+.tile.big{grid-column:span 2;grid-row:span 2;padding:0;overflow:hidden;display:flex;flex-direction:column}
+.tile.big .tt{padding:26px 26px 18px}
+.tile.big img{margin-top:auto;width:100%;height:300px;object-fit:cover;object-position:50% 40%;display:block}
+.tile.pink{background:linear-gradient(135deg,rgba(192,38,211,.28),rgba(20,10,35,.6))}
+.tile.pink p{color:#e5dcf7}
+.tile.vio{background:linear-gradient(135deg,rgba(124,58,237,.3),rgba(20,10,35,.6));display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.tile.vio b{font-family:var(--disp);font-size:64px;line-height:1}
+.tile.vio p{color:var(--soft)}
+.ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(232,121,249,.14);color:#f0abfc;margin-bottom:14px}
+.ico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+.kos{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:48px;align-items:center;margin-bottom:110px}
+.kos h2 span{color:var(--pink)}
+.kos p{color:var(--soft);font-size:17px;margin:0 0 22px}
+.kc{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.kc span{padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:14px;color:var(--mut)}
+.kc b{color:var(--ink);margin-right:4px}
+.now{font-size:14px;color:var(--mut)}.now b{color:#f5d0fe}
+.k3d{position:relative;display:grid;place-items:center;min-height:520px;border-radius:28px;border:1px solid var(--line);background:radial-gradient(60% 50% at 50% 60%,rgba(192,38,211,.25),transparent),var(--glass);overflow:hidden}
+.k3d canvas{position:relative;width:100%;max-width:460px;height:auto;aspect-ratio:460/520;cursor:grab}
+.ped{position:absolute;left:calc(50% - 130px);bottom:60px;width:260px;height:260px;transform:scaleY(.3);pointer-events:none}
 .ped i{position:absolute;inset:0;border-radius:50%}
-.ped i:nth-child(1){background:radial-gradient(closest-side,rgba(139,92,246,.6),rgba(139,92,246,0));animation:glow 3s ease-in-out infinite}
-.ped i:nth-child(2){inset:30px;border:1.5px dashed rgba(196,181,253,.55);animation:spin 16s linear infinite}
+.ped i:nth-child(1){background:radial-gradient(closest-side,rgba(192,38,211,.6),transparent);animation:glow 3s ease-in-out infinite}
+.ped i:nth-child(2){inset:30px;border:1.5px dashed rgba(240,171,252,.55);animation:spin 16s linear infinite}
 .ped i:nth-child(3){inset:12px;border:1px solid rgba(240,171,252,.25);animation:spin 26s linear infinite reverse}
-.ped.big{width:260px;height:260px}
-.whero h1 .ln{display:inline-block;animation:ln .9s cubic-bezier(.2,.8,.2,1) both}
-.whero h1 .ln+br+.ln{animation-delay:.12s}
-@keyframes ln{from{opacity:0;transform:translateY(24px) rotate(2deg);filter:blur(6px)}}
-.wshot{transform:perspective(1400px) rotateY(-8deg) rotateX(3deg);transition:transform .6s cubic-bezier(.2,.8,.2,1)}
-.wshot:hover{transform:none}
-.meta{display:block;margin-top:6px}
-@media(max-width:900px){.whin{grid-template-columns:minmax(0,1fr)!important}.bento{grid-template-columns:minmax(0,1fr)!important}.bx.big{grid-column:auto!important;grid-row:auto!important}.steps{grid-template-columns:minmax(0,1fr)!important}.wstats{grid-template-columns:repeat(2,1fr)!important}.wshot{transform:none}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1!important;transform:none!important}}
+.kshot{grid-column:1/-1;margin-top:8px}
+.kshot img{display:block;width:100%;height:auto;border-radius:22px;border:1px solid var(--line);box-shadow:0 40px 100px rgba(192,38,211,.25)}
 
-.wnav{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:24px;padding:14px clamp(16px,4vw,48px);background:rgba(7,5,13,.6);backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.06)}
-.wlogo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.14em;font-size:14px}
-.wl{width:26px;height:26px;border-radius:8px;background:radial-gradient(circle at 40% 35%,#c4b5fd,#4c1d95 60%,#130a25);box-shadow:0 0 16px rgba(139,92,246,.6)}
-.wnav nav{display:flex;gap:18px;margin-left:auto}.wnav nav a{color:#a59dbb;text-decoration:none;font-size:14px;font-weight:500}.wnav nav a:hover{color:#fff}
-@media(max-width:700px){.wnav nav{display:none}.wnav .wdl.sm{margin-left:auto}}
-.wdl{display:inline-flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:800;font-size:16px;padding:15px 26px;border-radius:14px;background:linear-gradient(180deg,#a274fb,#7c3aed);box-shadow:0 12px 34px rgba(124,58,237,.45),inset 0 1px 0 rgba(255,255,255,.3);position:relative;overflow:hidden;transition:transform .2s}
-.wdl::before{content:"";position:absolute;top:0;bottom:0;width:50px;left:-70px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);animation:sheen 3.6s ease-in-out infinite}
-.wdl:hover{transform:translateY(-2px)}.wdl.sm{font-size:13px;padding:9px 16px;border-radius:10px}
-.whero{position:relative;overflow:hidden;min-height:560px;display:flex;align-items:center}
+.vers{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:110px}
+.vers span{padding:12px 18px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-weight:600;transition:transform .25s var(--spring),border-color .2s}
+.vers span:hover{transform:translateY(-3px);border-color:rgba(240,171,252,.5)}
+.vers .on{border-color:rgba(240,171,252,.5);background:rgba(192,38,211,.18)}
 
+.cta{position:relative;margin-bottom:100px;padding:clamp(40px,6vw,70px) clamp(20px,4vw,40px);border-radius:32px;text-align:center;border:1px solid rgba(240,171,252,.3);background:radial-gradient(60% 80% at 50% 0%,rgba(192,38,211,.45),transparent),rgba(20,10,35,.6);overflow:hidden}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:34px 0 36px;text-align:left}
+.steps div{padding:22px;border-radius:20px;background:rgba(5,3,11,.4);border:1px solid var(--line)}
+.steps b{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(232,121,249,.2);font-family:var(--disp);margin-bottom:10px}
+.steps h3{margin:0 0 4px;font-size:18px}
+.steps p{margin:0;color:var(--mut);font-size:15px}
 
-.whin{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:40px;align-items:center;padding:56px clamp(16px,4vw,48px);width:100%}
-@media(max-width:900px){.whin{grid-template-columns:minmax(0,1fr)}}
-.wchip{display:inline-flex;gap:8px;align-items:center;font-size:13px;font-weight:600;color:#ddd6fe;background:rgba(139,92,246,.18);border:1px solid rgba(167,139,250,.35);padding:6px 12px;border-radius:999px;margin-bottom:18px}
-.wchip i{width:7px;height:7px;border-radius:50%;background:#f472b6;box-shadow:0 0 8px #f472b6}
-.whero h1{font-size:clamp(44px,6vw,76px);line-height:.98;margin:0 0 18px;font-weight:800;letter-spacing:-.03em}
-.wtxt p{font-size:17px;color:#b3abc9;max-width:46ch;margin:0 0 26px}
-.wbtns{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
-.wsec{display:inline-flex;align-items:center;color:#ede9fe;text-decoration:none;font-weight:600;font-size:15px;padding:15px 22px;border-radius:14px;border:1px solid rgba(167,139,250,.4);background:rgba(139,92,246,.1)}
-.wtxt small{color:#7d7594;font-size:13px}
-.wshot{border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.12);box-shadow:0 40px 90px rgba(0,0,0,.6),0 0 0 6px rgba(139,92,246,.12);transform:perspective(1200px) rotateY(-9deg) rotateX(3deg);animation:float 7s ease-in-out infinite}
-.wshot img{display:block;width:100%}
-@keyframes float{50%{transform:perspective(1200px) rotateY(-6deg) rotateX(1deg) translateY(-10px)}}
-.wstats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:rgba(255,255,255,.06);margin:0 clamp(16px,4vw,48px);border-radius:16px;overflow:hidden}
-.wstats div{background:#0d0a16;padding:20px;text-align:center}.wstats b{display:block;font-size:30px;font-weight:800;background:linear-gradient(#fff,#c4b5fd);-webkit-background-clip:text;background-clip:text;color:transparent}.wstats span{font-size:13px;color:#8a82a0}
-@media(max-width:700px){.wstats{grid-template-columns:1fr 1fr}}
-.wsec2{padding:64px clamp(16px,4vw,48px) 8px}
-.wsec2 h2{font-size:clamp(28px,3.4vw,40px);line-height:1.05;margin:0 0 24px;font-weight:800;letter-spacing:-.02em}
-.bento{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-@media(max-width:900px){.bento{grid-template-columns:minmax(0,1fr)}}
-.bx{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:20px;overflow:hidden;min-height:210px;display:flex;flex-direction:column;gap:16px;transition:border-color .3s,transform .3s}
-.bx:hover{border-color:rgba(167,139,250,.45);transform:translateY(-3px)}
-.bx.big{grid-column:span 2;grid-row:span 2}
-@media(max-width:900px){.bx.big{grid-column:auto;grid-row:auto}}
-.bt b{display:block;font-size:17px;margin-bottom:4px}.bt span{color:#9d95b3;font-size:14px}
-.bx.big img{width:100%;border-radius:12px;border:1px solid rgba(255,255,255,.1);margin-top:auto}
-.mini-sp{margin-top:auto;display:flex;gap:12px;align-items:center;background:rgba(0,0,0,.35);border-radius:12px;padding:10px}
-.msc{width:48px;height:48px;border-radius:8px;background:linear-gradient(135deg,hsl(270,80%,55%),hsl(320,80%,25%));flex:none}
-.mini-sp div{flex:1}.mini-sp b{font-size:13px;display:block}.mini-sp small{font-size:11.5px;color:#a59dbb}
-.mini-sp i{display:block;height:3px;background:rgba(255,255,255,.15);border-radius:2px;margin-top:6px}.mini-sp em{display:block;height:100%;width:40%;background:#4ade80;border-radius:2px;animation:prog 8s linear infinite}
-@keyframes prog{from{width:10%}to{width:95%}}
-.mpb{width:32px;height:32px;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center;font-size:10px}
-.fpsb{margin-top:auto;display:flex;gap:16px;align-items:flex-end;height:110px}
-.fpsb div{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
-.fpsb i{width:100%;height:var(--h);border-radius:8px 8px 4px 4px;background:rgba(255,255,255,.1);transform-origin:bottom;animation:grow 1.4s cubic-bezier(.2,.8,.2,1)}
-.fpsb i.on{background:linear-gradient(#c4b5fd,#7c3aed);box-shadow:0 0 20px rgba(139,92,246,.5)}
-.fpsb span{font-size:12px;color:#8a82a0}
-@keyframes grow{from{transform:scaleY(0)}}
-.wpm{margin-top:auto;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
-.wpm span{font-size:13px;font-weight:600;padding:6px 10px;border-radius:8px;background:rgba(10,8,18,.7);border:1px solid rgba(255,255,255,.12);display:flex;gap:8px;align-items:center}
-.wpm span::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--c);box-shadow:0 0 8px var(--c)}
-.frm{margin-top:auto;display:flex;align-items:center}.frm i{width:34px;height:34px;border-radius:9px;border:2px solid #0d0a16;background:linear-gradient(#6b4a2e 0 38%,#c99a6e 38%);margin-right:-8px}.frm i:nth-child(2){filter:hue-rotate(180deg)}.frm i:nth-child(3){filter:hue-rotate(90deg)}.frm b{margin-left:18px;color:#4ade80;font-size:14px}
-.wkos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:30px;align-items:center}
-@media(max-width:900px){.wkos{grid-template-columns:minmax(0,1fr)}}
-.wk-txt p{color:#b3abc9;font-size:16px;max-width:46ch}
-.kc{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}.kc span{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:8px 12px;font-size:13px;color:#a59dbb}.kc b{color:#fff;margin-right:6px}
-.now{font-size:14px!important}.now b{color:#c4b5fd}
-.wk-3d{position:relative;height:520px;max-width:460px;width:100%;margin:auto}
-.wk-3d canvas{position:absolute;inset:0;width:100%;height:100%}
-.wk-3d .ped.big{left:calc(50% - 130px);top:300px}
-.vers{display:flex;flex-wrap:wrap;gap:8px}.vers span{padding:10px 14px;border-radius:10px;background:rgba(139,92,246,.1);border:1px solid rgba(167,139,250,.3);font-weight:600;font-size:14px}
-.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-@media(max-width:800px){.steps{grid-template-columns:minmax(0,1fr)}}
-.steps>div{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:20px}
-.steps b{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#8b5cf6;font-size:15px;margin-bottom:12px}
-.steps h3{margin:0 0 6px;font-size:17px}.steps p{margin:0;color:#9d95b3;font-size:14px}
-.wcta{display:flex;flex-direction:column;align-items:center;gap:10px;margin:34px 0 10px}.wcta small{color:#7d7594}
-#ws-q details{border-bottom:1px solid rgba(255,255,255,.08);padding:14px 0}
-#ws-q summary{cursor:pointer;font-weight:600;font-size:16px;list-style:none;display:flex;justify-content:space-between}
-#ws-q summary::after{content:"+";color:#a78bfa;font-size:20px;transition:transform .3s}#ws-q details[open] summary::after{transform:rotate(45deg)}
-#ws-q p{color:#9d95b3;margin:8px 0 0}
-.wft{display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between;padding:30px clamp(16px,4vw,48px);margin-top:50px;border-top:1px solid rgba(255,255,255,.06);color:#6f6787;font-size:13px}.wft b{color:#c4b5fd}
-.rv{opacity:0;transform:translateY(24px);transition:opacity .8s cubic-bezier(.2,.8,.2,1),transform .8s cubic-bezier(.2,.8,.2,1)}
+.faq{max-width:800px;margin:0 auto 80px}
+details{border-bottom:1px solid var(--line);padding:18px 4px}
+summary{cursor:pointer;font-weight:700;font-size:17px;list-style:none;display:flex;justify-content:space-between;gap:16px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--pink);font-size:22px;line-height:1;transition:transform .25s var(--ease)}
+details[open] summary::after{transform:rotate(45deg)}
+details p{margin:10px 0 0;color:var(--mut)}
+footer{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center;padding:28px 0 44px;border-top:1px solid var(--line);color:var(--mut);font-size:13px}
+footer b{color:var(--ink)}
+footer .fl{display:flex;align-items:center;gap:10px;font-family:var(--disp);font-weight:700;color:var(--ink);font-size:15px;letter-spacing:.04em}
+footer img{width:30px;height:30px;border-radius:9px}
+
+.rv{opacity:0;transform:translateY(28px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
 .rv.in{opacity:1;transform:none}
-
-
-.h42{--h:42%}.h92{--h:92%}
-.wpm .c1{--c:#4ade80}.wpm .c2{--c:#f472b6}.wpm .c3{--c:#facc15}.wpm .c4{--c:#a78bfa}.wpm .c5{--c:#60a5fa}
-.wk-3d .ped.big{left:calc(50% - 130px);top:300px}
-.wl{object-fit:cover}
+@media (max-width:900px){.bento{grid-template-columns:repeat(2,minmax(0,1fr))}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.kos{grid-template-columns:1fr}}
+@media (max-width:600px){.bento{grid-template-columns:1fr}.tile.w2,.tile.big{grid-column:auto;grid-row:auto}.steps{grid-template-columns:1fr}.orb{display:none}.dock a{padding:9px 11px;font-size:13px}.shot img{transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}.shot img{transform:none}}
 </style>
 </head>
-<body class="anim">
+<body>
 <canvas id="bgcv" aria-hidden="true"></canvas>
-<div class="veil" aria-hidden="true"></div>
-<div class="ws">
-  <header class="wnav"><div class="wlogo"><img class="wl" src="logo.webp" alt="">VOID CLIENT</div><nav><a href="#funkcje">Funkcje</a><a href="#kosmetyki">Kosmetyki</a><a href="#wersje">Wersje</a><a href="#pytania">Pytania</a></nav><a class="wdl sm dl" href="#pobierz">Pobierz</a></header>
-  <section class="whero">
-    <div class="whin">
-      <div class="wtxt">
-        <span class="wchip"><i></i>Nowość: Void Client 2.0</span>
-        <h1><span class="ln">Wejdź</span><br><span class="ln">w <span class="sh">pustkę.</span></span></h1>
-        <p>Darmowy launcher do Minecrafta z nowym menu w grze, kosmetykami widocznymi dla znajomych, Spotify na ekranie i trybem pod maksymalne FPS.</p>
-        <div class="wbtns"><a class="wdl dl" href="#pobierz"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 3v12M6 11l6 6 6-6M4 21h16"/></svg>Pobierz za darmo</a><a class="wsec" href="#funkcje">Co nowego w 2.0</a></div>
-        <small id="releaseMeta">Windows 10 / 11 · 64-bit · aktualizuje się sam</small>
+<div class="neb a" aria-hidden="true"></div>
+<div class="neb b" aria-hidden="true"></div>
+<div class="wrap">
+  <nav class="dock" aria-label="Menu">
+    <img src="logo.webp" alt="Void Client">
+    <a href="#funkcje">Funkcje</a><a href="#kosmetyki">Kosmetyki</a><a href="#wersje">Wersje</a><a href="#pytania">Pytania</a><a class="dl" href="#pobierz">Pobierz</a>
+  </nav>
+
+  <header class="hero">
+    <div class="orb o1" aria-hidden="true"><i></i></div>
+    <div class="orb o2" aria-hidden="true"><i></i></div>
+    <div class="hin">
+      <span class="chip"><i></i>Nowość · Void Client 3.0</span>
+      <h1>VOID<br>CLIENT</h1>
+      <p class="lead">Launcher do Minecrafta, który wygląda jak z kosmosu. Kosmetyki widoczne dla znajomych, czat w grze, klipy z ostatnich 30 sekund i maksymalne FPS.</p>
+      <div class="btns">
+        <a class="bt p dl" href="#pobierz"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 3v12M6 11l6 6 6-6M4 21h16"/></svg>Pobierz za darmo</a>
+        <a class="bt g" href="#funkcje">Zobacz, co umie</a>
       </div>
-      <div class="wshot"><img src="img/launcher.jpg" alt="Launcher Void Client 2.0" width="1180" height="720"></div>
+      <small class="meta" id="releaseMeta">Windows 10 / 11 · 64-bit · aktualizuje się sam</small>
     </div>
-  </section>
-  <div class="wstats"><div><b data-n="10">10</b><span>wersji gry, od 1.20.1 do 26.1</span></div><div><b data-n="262">262</b><span>kosmetyków i emotek</span></div><div><b data-n="38">38</b><span>modułów w menu</span></div><div><b>0 zł</b><span>bez ukrytych opłat</span></div></div>
+  </header>
 
-  <section class="wsec2" id="funkcje">
-    <h2 class="rv">Wszystko, czego chcesz od klienta</h2>
+  <div class="shot rv"><img src="img/launcher3.jpg" alt="Launcher Void Client 3.0 – ekran Graj" width="1400" height="854"></div>
+
+  <div class="stats rv">
+    <div><b data-n="10">10</b><span>wersji gry, od 1.20.1 do 26.1</span></div>
+    <div><b data-n="262">262</b><span>kosmetyki i emotki</span></div>
+    <div><b data-n="41">41</b><span>modułów w menu</span></div>
+    <div><b>0 zł</b><span>bez ukrytych opłat</span></div>
+  </div>
+
+  <section id="funkcje">
+    <div class="c rv"><h2>Wszystko w jednym miejscu</h2><p class="sub">Menu pod prawym Shiftem: 41 modułów, a wszystko ustawiasz myszką.</p></div>
     <div class="bento">
-      <div class="bx big rv"><div class="bt"><b>Nowe menu pod prawym Shiftem</b><span>Kategorie, karty modułów, gładka czcionka i ustawienia z podglądem na żywo.</span></div><img src="img/menu.jpg" alt="Menu Void Client w grze" loading="lazy"></div>
-      <div class="bx rv"><div class="bt"><b>Spotify w grze</b><span>Okładka, tytuł i przyciski – klikasz myszką przy otwartym czacie.</span></div>
-        <div class="mini-sp"><span class="msc"></span><div><b>Neon Nights</b><small>Midnight Arcade</small><i><em></em></i></div><span class="mpb">❚❚</span></div></div>
-      <div class="bx rv"><div class="bt"><b>Tryb Maks. FPS</b><span>Mody optymalizujące, wyższy priorytet gry i płynność bez przycięć.</span></div>
-        <div class="fpsb"><div><i class="h42"></i><span>Zwykły Minecraft</span></div><div><i class="on h92"></i><span>Void Client</span></div></div></div>
-      <div class="bx rv"><div class="bt"><b>Waypointy</b><span>B otwiera okno: nazwa, kordy, kolor i wygląd znacznika.</span></div><div class="wpm"><span class="c1">Baza · 124 m</span><span class="c2">Portal · 1,2 km</span></div></div>
-      <div class="bx rv"><div class="bt"><b>Licznik TNT i postęp kopania</b><span>Sekundy do wybuchu i procent wykopanego bloku.</span></div><div class="wpm"><span class="c3">TNT · 2.4 s</span><span class="c4">Kopanie · 63%</span></div></div>
-      <div class="bx rv"><div class="bt"><b>Pomocnik przy crashu</b><span>Gra się wysypała? Launcher powie, który mod winny, i wyłączy go jednym klikiem.</span></div><div class="wpm"><span class="c5">Wyłączono mod · gramy dalej</span></div></div>
+      <div class="tile big rv"><div class="tt"><h3>Menu w grze</h3><p>Kategorie, podgląd na żywo, kalkulator, rysowany celownik i znajomi – pod prawym Shiftem.</p></div><img src="img/menu.jpg" alt="Menu Void Client w grze" loading="lazy" width="1920" height="1080"></div>
+      <div class="tile w2 pink rv"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><h3>Czat ze znajomymi</h3><p>Piszesz w launcherze i w grze, z powiadomieniami. Widzisz, kto jest online i w co gra.</p></div>
+      <div class="tile rv"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg></div><h3>Klipy 30 s</h3><p>F8 zapisuje to, co się właśnie stało. Prosto na Discorda.</p></div>
+      <div class="tile rv"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg></div><h3>Maks. FPS</h3><p>Mody optymalizujące i wyższy priorytet gry.</p></div>
+      <div class="tile rv"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div><h3>Muzyka w grze</h3><p>Spotify, YouTube Music i SoundCloud na ekranie.</p></div>
+      <div class="tile rv"><div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div><h3>Lekarz gry</h3><p>Sprawdza RAM, dysk i mody. Naprawia jednym kliknięciem.</p></div>
+      <div class="tile w2 vio rv"><b data-n="12">12</b><div><h3>animowanych nicków</h3><p>Tęcza, Ogień, Lód, Glitch… Widzą je wszyscy gracze Void, a obok wpiszesz własny status.</p></div></div>
     </div>
   </section>
 
-  <section class="wsec2 wkos" id="kosmetyki">
-    <div class="wk-txt rv"><h2>Kosmetyki, które widzą inni</h2><p>Peleryny, skrzydła 3D, czapki, zwierzaki, efekty i emotki. Zakładasz je w launcherze – zapisują się same.</p>
-      <div class="kc"><span><b>64</b>emotki</span><span><b>44</b>peleryn</span><span><b>60</b>skrzydeł</span><span><b>19</b>czapek</span><span><b>22</b>zwierzaków</span><span><b>29</b>efektów</span><span><b>6</b>plecaków</span><span><b>6</b>aur</span><span><b>12</b>animowanych nicków</span></div>
-      <p class="now">Teraz: <b id="wsNow">–</b></p></div>
-    <div class="wk-3d rv"><div class="ped big"><i></i><i></i><i></i></div><canvas id="site3d" width="460" height="520" aria-label="Postać z kosmetykami Void Client"></canvas></div>
+  <section id="kosmetyki" class="kos">
+    <div class="rv">
+      <h2>262 kosmetyki,<br><span>widzą je wszyscy</span></h2>
+      <p>Skrzydła 3D, peleryny, aury pod stopami, plecaki, zwierzaki, ślady i 64 emotki. Zakładasz je w launcherze albo w grze – zapisują się same.</p>
+      <div class="kc"><span><b>64</b>emotki</span><span><b>44</b>peleryny</span><span><b>60</b>skrzydeł</span><span><b>19</b>czapek</span><span><b>22</b>zwierzaki</span><span><b>29</b>efektów</span><span><b>6</b>plecaków</span><span><b>6</b>aur</span><span><b>12</b>nicków</span></div>
+      <p class="now">Teraz na postaci: <b id="wsNow">–</b></p>
+    </div>
+    <div class="k3d rv"><div class="ped" aria-hidden="true"><i></i><i></i><i></i></div><canvas id="site3d" width="460" height="520" aria-label="Postać z kosmetykami Void Client – przeciągnij, żeby obrócić"></canvas></div>
+    <div class="kshot rv"><img src="img/kosmetyki3.jpg" alt="Zakładka Kosmetyki w launcherze Void Client" loading="lazy" width="1400" height="854"></div>
   </section>
 
-  <section class="wsec2" id="wersje"><h2 class="rv">Działa na Twojej wersji</h2><div class="vers rv"><span>1.20.1</span><span>1.20.4</span><span>1.20.6</span><span>1.21.1</span><span>1.21.4</span><span>1.21.5</span><span>1.21.8</span><span>1.21.10</span><span>1.21.11</span><span>26.1</span></div></section>
+  <section id="wersje">
+    <div class="c rv"><h2>Działa na Twojej wersji</h2><p class="sub">Wybierasz wersję w launcherze – resztę robi on.</p></div>
+    <div class="vers rv"><span>1.20.1</span><span>1.20.4</span><span>1.20.6</span><span>1.21.1</span><span>1.21.4</span><span>1.21.5</span><span>1.21.8</span><span>1.21.10</span><span class="on">1.21.11</span><span>26.1</span></div>
+  </section>
 
-  <section class="wsec2" id="pobierz"><h2 class="rv">Trzy kroki do gry</h2>
-    <div class="steps"><div class="rv"><b>1</b><h3>Pobierz</h3><p>VoidClient-Setup.exe – zawsze najnowsza wersja.</p></div><div class="rv"><b>2</b><h3>Zainstaluj</h3><p>„Nieznany wydawca”? Więcej informacji → Uruchom mimo to.</p></div><div class="rv"><b>3</b><h3>Zaloguj się i graj</h3><p>Konto Microsoft z kupionym Minecraftem. Java pobierze się sama.</p></div></div>
-    <div class="wcta rv"><a class="wdl dl" href="#pobierz">Pobierz Void Client 2.0</a><small id="releaseMeta2">Masz już launcher? Zaktualizuje się sam.</small></div></section>
+  <section id="pobierz" class="cta rv">
+    <h2>Gotowy na skok?</h2>
+    <p class="sub" style="margin-bottom:0">Trzy kroki i grasz.</p>
+    <div class="steps">
+      <div><b>1</b><h3>Pobierz</h3><p>VoidClient-Setup.exe – zawsze najnowsza wersja.</p></div>
+      <div><b>2</b><h3>Zainstaluj</h3><p>„Nieznany wydawca”? Więcej informacji → Uruchom mimo to.</p></div>
+      <div><b>3</b><h3>Zaloguj się i graj</h3><p>Konto Microsoft z kupionym Minecraftem. Java pobierze się sama.</p></div>
+    </div>
+    <a class="bt p dl" href="#pobierz">Pobierz Void Client 3.0</a>
+    <small class="meta">Masz już launcher? Zaktualizuje się sam.</small>
+  </section>
 
-  <section class="wsec2" id="pytania"><h2 class="rv">Pytania</h2>
+  <section id="pytania" class="faq">
+    <h2 class="c rv">Pytania</h2>
     <details class="rv" open><summary>Czy Void Client jest za darmo?</summary><p>Tak, razem z kosmetykami. Potrzebujesz tylko konta Microsoft z kupionym Minecraft: Java Edition.</p></details>
     <details class="rv"><summary>Czy dostanę bana na serwerze?</summary><p>Void Client nie ma cheatów – tylko moduły takie jak w innych znanych klientach. Kosmetyki widzą tylko gracze z Void Client.</p></details>
-    <details class="rv"><summary>Jak działa Spotify w grze?</summary><p>Launcher odczytuje, co gra na komputerze (Spotify albo inny odtwarzacz). Bez logowania i bez Premium.</p></details>
+    <details class="rv"><summary>Jak działa muzyka w grze?</summary><p>Launcher odczytuje, co gra na komputerze: Spotify, YouTube Music, YouTube w przeglądarce, SoundCloud i inne. Bez logowania i bez Premium.</p></details>
+    <details class="rv"><summary>Jak działa czat ze znajomymi?</summary><p>Dodajesz znajomych w launcherze (muszą dodać Ciebie też). Piszecie w launcherze albo w grze: prawy Shift → Znajomi.</p></details>
     <details class="rv"><summary>Czy to spowolni moją grę?</summary><p>Nie – tryb Maks. FPS zwykle daje więcej klatek niż czysta gra, a launcher chowa się do zasobnika.</p></details>
-    <details class="rv"><summary>Gra się wysypała – co robić?</summary><p>Uruchom ją z launchera jeszcze raz. Pomocnik przy crashu pokaże, który mod jest winny, i wyłączy go jednym kliknięciem.</p></details>
+    <details class="rv"><summary>Gra się wysypała – co robić?</summary><p>Otwórz Lekarza gry w launcherze (Opcje). Pokaże, co jest nie tak, i naprawi to jednym kliknięciem.</p></details>
   </section>
-  <footer class="wft"><div class="wlogo"><img class="wl" src="logo.webp" alt="">VOID CLIENT</div><span>by: <b>1nonly $</b></span><span>Nie jest powiązany z Mojang ani Microsoft.</span></footer>
+
+  <footer><span class="fl"><img src="logo.webp" alt="">VOID CLIENT</span><span>by: <b>1nonly $</b></span><span>Nie jest powiązany z Mojang ani Microsoft.</span></footer>
 </div>
 <script src="bg.js"></script>
 <script src="three.min.js" defer></script>
@@ -201,13 +249,21 @@ const FILE = 'VoidClient-Setup.exe';
   }).catch(() => {});
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
   document.querySelectorAll('.rv').forEach(el => io.observe(el));
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const io2 = new IntersectionObserver(es => es.forEach(e => {
     if (!e.isIntersecting) return; io2.unobserve(e.target);
-    const n = +e.target.dataset.n, st = performance.now();
+    const n = +e.target.dataset.n;
+    if (reduce) { e.target.textContent = n > 99 ? n + '+' : n; return; }
+    const st = performance.now();
     const f = now => { const u = Math.min(1, (now - st) / 1400); e.target.textContent = Math.round(n * (1 - Math.pow(1 - u, 3))) + (u === 1 && n > 99 ? '+' : ''); if (u < 1) requestAnimationFrame(f); };
     requestAnimationFrame(f);
   }), { threshold: .5 });
   document.querySelectorAll('[data-n]').forEach(el => io2.observe(el));
+  // delikatne podążanie mgławicy za myszką (jak w launcherze Nebula)
+  const nb = document.querySelector('.neb.a');
+  if (!reduce && nb && matchMedia('(pointer: fine)').matches) {
+    addEventListener('pointermove', e => { const x = (e.clientX / innerWidth - .5) * 30, y = (e.clientY / innerHeight - .5) * 30; nb.style.translate = `${x}px ${y}px`; }, { passive: true });
+  }
 })();
 </script>
 </body>
