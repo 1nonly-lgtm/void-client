@@ -20,13 +20,16 @@ public final class Cosmetics {
     private static final Pattern ID = Pattern.compile("[a-z][a-z0-9_]{1,23}"); // np. m_anielskie, zachod2
     private static final Map<UUID, String> CAPES = new ConcurrentHashMap<>();
     /** Kategorie 3D w kolejności tablic worn(): skrzydła, czapka, zwierzak, efekt. */
-    public static final String[] CATS3D = {"wings", "hat", "pet", "fx"};
+    public static final String[] CATS3D = {"wings", "hat", "pet", "fx", "back", "aura"};
     private static final Map<UUID, String[]> WORN = new ConcurrentHashMap<>();
     private static volatile String ownCape;
     /** Animowane nametagi (styl z Nametag.STYLES). */
     private static final Map<UUID, String> NAMETAGS = new ConcurrentHashMap<>();
     private static volatile String ownNametag;
-    private static volatile String[] ownWorn = new String[4];
+    /** Własny krótki status nad głową (np. „AFK”). */
+    private static final Map<UUID, String> STATUS = new ConcurrentHashMap<>();
+    private static volatile String ownStatus;
+    private static volatile String[] ownWorn = new String[CATS3D.length];
     /** Twoje pola koła emotek (24 = 3 strony po 8). */
     public static volatile String[] slots = defaultSlots();
     private static volatile boolean ownLoaded;
@@ -43,8 +46,9 @@ public final class Cosmetics {
             JsonObject c = o.has("cosmetics") && o.get("cosmetics").isJsonObject() ? o.getAsJsonObject("cosmetics") : null;
             ownCape = c == null ? null : valid(c.get("cape"));
             ownNametag = c == null ? null : style(c.get("nametag"));
-            String[] w = new String[4];
-            for (int i = 0; i < 4; i++) w[i] = c == null ? null : valid(c.get(CATS3D[i]));
+            ownStatus = c == null ? null : cleanStatus(c.get("status"));
+            String[] w = new String[CATS3D.length];
+            for (int i = 0; i < CATS3D.length; i++) w[i] = c == null ? null : valid(c.get(CATS3D[i]));
             ownWorn = w;
             if (o.has("emoteSlots") && o.get("emoteSlots").isJsonArray() && o.getAsJsonArray("emoteSlots").size() == 24) {
                 String[] sl = new String[24];
@@ -82,15 +86,43 @@ public final class Cosmetics {
 
     public static String ownNametag() { return ownNametag; }
 
+    private static final String[] BAD = {"kurw", "chuj", "huj", "pierdol", "jeb", "pizd", "cipa", "cwel", "pedal", "pedał", "nigg", "fagg", "hitler", "nazi", "dziwk", "szmat"};
+
+    /** Status: maks. 24 znaki, bez kodów kolorów i wulgaryzmów (wtedy go nie pokazujemy). */
+    static String cleanStatus(JsonElement e) {
+        if (e == null || e.isJsonNull() || !e.isJsonPrimitive()) return null;
+        String s = e.getAsString().replaceAll("§.", "").replaceAll("[\\p{Cntrl}]", "").trim();
+        if (s.isEmpty()) return null;
+        if (s.length() > 24) s = s.substring(0, 24);
+        String low = s.toLowerCase(java.util.Locale.ROOT).replace('0', 'o').replace('1', 'i').replace('3', 'e').replace('4', 'a').replace('@', 'a').replaceAll("[^\\p{L}]", "");
+        for (String b : BAD) if (low.contains(b)) return null;
+        return s;
+    }
+
+    /** Status gracza albo null. */
+    public static String status(UUID id) {
+        if (id == null) return null;
+        try {
+            if (id.equals(VoidCore.game().selfUuid())) {
+                if (!ownLoaded) loadOwn(VoidCore.game());
+                return ownStatus;
+            }
+        } catch (Throwable ignored) {
+        }
+        return STATUS.get(id);
+    }
+
     /** Dane z serwera: {cape, wings, hat, pet, fx, nametag, emoteSlots}. */
     public static void setRemote(UUID id, JsonObject data) {
+        String stt = data == null ? null : cleanStatus(data.get("status"));
+        if (stt == null) STATUS.remove(id); else STATUS.put(id, stt);
         String nt = data == null ? null : style(data.get("nametag"));
         if (nt == null) NAMETAGS.remove(id); else NAMETAGS.put(id, nt);
         String cape = data == null ? null : valid(data.get("cape"));
         if (cape == null) CAPES.remove(id); else CAPES.put(id, cape);
-        String[] w = new String[4];
+        String[] w = new String[CATS3D.length];
         boolean any = false;
-        for (int i = 0; i < 4; i++) { w[i] = data == null ? null : valid(data.get(CATS3D[i])); any |= w[i] != null; }
+        for (int i = 0; i < CATS3D.length; i++) { w[i] = data == null ? null : valid(data.get(CATS3D[i])); any |= w[i] != null; }
         if (any) WORN.put(id, w); else WORN.remove(id);
     }
 
@@ -116,7 +148,7 @@ public final class Cosmetics {
         if (!ownLoaded) loadOwn(VoidCore.game());
         if ("cape".equals(cat)) ownCape = id;
         else if ("nametag".equals(cat)) ownNametag = id;
-        else for (int i = 0; i < 4; i++) if (CATS3D[i].equals(cat)) { String[] w = ownWorn.clone(); w[i] = id; ownWorn = w; }
+        else for (int i = 0; i < CATS3D.length; i++) if (CATS3D[i].equals(cat)) { String[] w = ownWorn.clone(); w[i] = id; ownWorn = w; }
         saveOwn();
     }
 
@@ -140,7 +172,8 @@ public final class Cosmetics {
         JsonObject c = new JsonObject();
         c.addProperty("cape", ownCape);
         c.addProperty("nametag", ownNametag);
-        for (int i = 0; i < 4; i++) c.addProperty(CATS3D[i], ownWorn[i]);
+        c.addProperty("status", ownStatus);
+        for (int i = 0; i < CATS3D.length; i++) c.addProperty(CATS3D[i], ownWorn[i]);
         return c;
     }
 

@@ -311,18 +311,30 @@ setInterval(() => {
 
 // ───────── Pomocnik przy crashu ─────────
 
-let crashFile = null, crashProfile = null;
+let crashFile = null, crashProfile = null, crashFixAct = null;
 function showCrash(c, profileId) {
   crashFile = c.file || null;
+  crashFixAct = c.fix || null;
   crashProfile = profileId || S.selectedProfile;
   $('crashTitle').textContent = c.title;
   $('crashText').textContent = c.text;
-  $('crashFix').classList.toggle('hidden', !crashFile);
+  $('crashFix').textContent = crashFixAct ? crashFixAct.label : 'Wyłącz ten mod i uruchom';
+  $('crashFix').classList.toggle('hidden', !crashFile && !crashFixAct);
   $('crashBox').classList.remove('hidden');
   window.voidSfx?.error();
 }
 $('crashClose').onclick = () => $('crashBox').classList.add('hidden');
 $('crashFix').onclick = async () => {
+  if (crashFixAct) {
+    try {
+      const msg = await window.api.doctorFix(crashProfile, crashFixAct.action, crashFixAct.arg);
+      if (msg) toast(msg, 'ok');
+      $('crashBox').classList.add('hidden');
+      S = await window.api.getSettings(); renderSettings();
+      if (!['url', 'folder'].includes(crashFixAct.action)) $('playBtn').click();
+    } catch (e) { toast(e.message, 'err'); }
+    return;
+  }
   if (!crashFile) return;
   try {
     const f = await window.api.disableMod(crashProfile, crashFile);
@@ -352,7 +364,7 @@ function loadCosmo() {
         cosmetics: S.cosmetics, slots: S.emoteSlots, name: S.account && S.account.name,
         onChange: ({ cosmetics, slots }) => {
           clearTimeout(loadCosmo.t);
-          loadCosmo.t = setTimeout(() => save({ cosmetics, emoteSlots: slots }), 300);
+          loadCosmo.t = setTimeout(() => save({ cosmetics: { ...cosmetics, status: (S.cosmetics && S.cosmetics.status) || null }, emoteSlots: slots }), 300);
           $('wornSum').textContent = window.voidCosmo?.summary() || 'bez kosmetyków';
         }
       };
@@ -588,7 +600,12 @@ const WHATS_NEW = [
   'Kilka gier naraz: Opcje → Kilka gier naraz i przycisk „Kolejna gra”; konto (też non-premium) zmienisz w grze',
   'Czat ze znajomymi: w launcherze (Znajomi → Czat) i w grze (prawy Shift → Znajomi), z powiadomieniami',
   '12 animowanych nicków nad głową (Tęcza, Ogień, Lód, Złoto, Glitch…) – widzą je wszyscy gracze Void',
-  'Klipy: F8 w grze zapisuje ostatnie 30 sekund do pliku – włączysz w Opcjach'
+  'Klipy: F8 w grze zapisuje ostatnie 30 sekund do pliku – włączysz w Opcjach',
+  'Nowe kosmetyki: 6 plecaków (jetpack, gitara, miecz…), 6 aur pod stopami, 5 śladów za plecami i własny status nad głową',
+  'Zwierzaki reagują: przy emotce skaczą i krążą wokół Ciebie, przy kucaniu siadają przy nodze',
+  'Lekarz gry: Opcje → Lekarz gry sprawdza RAM, dysk i mody i naprawia problemy jednym kliknięciem',
+  'Dźwięki w stylu Minecrafta (kliknięcie, XP, wieśniak przy błędzie) – albo stare w Opcjach',
+  'W grze: kalkulator (stacki, shulkery, Nether), rysowany celownik, kolor ramki bloku także na 1.21.9+ i 26.1, zbroja w procentach z ostrzeżeniem'
 ];
 
 function showWhatsNew(version) {
@@ -620,6 +637,8 @@ function renderSettings() {
   });
   document.body.classList.toggle('anim', !!S.animations);
   document.body.classList.toggle('sfx', S.sounds !== false);
+  document.body.dataset.sound = S.soundStyle === 'void' ? 'void' : 'mc';
+  if (document.activeElement !== $('statusIn')) $('statusIn').value = (S.cosmetics && S.cosmetics.status) || '';
   renderAlts();
   const dOn = !!S.discord;
   $('discordChip').classList.toggle('on', dOn);
@@ -670,6 +689,48 @@ $('importBtn').onclick = async () => {
 };
 
 $('folderBtn').onclick = () => window.api.openFolder(profile().id);
+
+// ───────── Lekarz gry ─────────
+async function runDoctor() {
+  const dlg = $('doctorDlg'), list = $('doctorList');
+  if (!dlg.open) dlg.showModal();
+  $('doctorSub').textContent = `Profil: ${profile().name}`;
+  list.innerHTML = '<div class="doc-wait">Badam grę…</div>';
+  let res;
+  try { res = await window.api.doctorCheck(profile().id); }
+  catch (e) { list.innerHTML = ''; const d = document.createElement('div'); d.className = 'doc-wait'; d.textContent = e.message; list.append(d); return; }
+  list.textContent = '';
+  const bad = res.filter(r => r.level === 'bad').length, warn = res.filter(r => r.level === 'warn').length;
+  $('doctorSum').textContent = bad ? `${bad} do naprawy` : warn ? `${warn} do sprawdzenia` : 'Wszystko w porządku 💜';
+  $('doctorSum').className = 'doc-sum ' + (bad ? 'bad' : warn ? 'warn' : 'ok');
+  res.forEach((r, i) => {
+    const row = document.createElement('div');
+    row.className = 'doc ' + r.level;
+    row.style.animationDelay = (i * 40) + 'ms';
+    const ic = document.createElement('i'); ic.textContent = r.level === 'ok' ? '✓' : r.level === 'warn' ? '!' : '✕';
+    const tx = document.createElement('div'); const b = document.createElement('b'); b.textContent = r.title; const sm = document.createElement('small'); sm.textContent = r.text; tx.append(b, sm);
+    row.append(ic, tx);
+    if (r.fix) {
+      const btn = document.createElement('button'); btn.type = 'button'; btn.className = r.level === 'bad' ? 'primary' : 'ghost'; btn.textContent = r.fix.label;
+      btn.onclick = async () => {
+        btn.disabled = true; btn.textContent = 'Naprawiam…';
+        try {
+          const msg = await window.api.doctorFix(profile().id, r.fix.action, r.fix.arg);
+          if (msg) toast(msg, 'ok');
+          S = await window.api.getSettings(); renderSettings();
+          if (!['url', 'folder'].includes(r.fix.action)) runDoctor();
+          else { btn.disabled = false; btn.textContent = r.fix.label; }
+        } catch (e) { toast(e.message, 'err'); btn.disabled = false; btn.textContent = r.fix.label; }
+      };
+      row.append(btn);
+    }
+    list.append(row);
+  });
+}
+$('doctorBtn').onclick = runDoctor;
+$('doctorClose').onclick = () => $('doctorDlg').close();
+$('doctorAgain').onclick = runDoctor;
+$('crashDoctor').onclick = () => { $('crashBox').classList.add('hidden'); runDoctor(); };
 
 // ───────── Aktualizacje ─────────
 
@@ -844,6 +905,16 @@ $('friendForm').addEventListener('submit', async e => {
 
 window.api.onFriends(renderFriends);
 
+// Status nad głową (kosmetyk „status”) – maks. 24 znaki, widzą go gracze Void
+let statusT = null;
+$('statusIn').addEventListener('input', () => {
+  clearTimeout(statusT);
+  statusT = setTimeout(() => {
+    const v = $('statusIn').value.replace(/§./g, '').trim().slice(0, 24);
+    save({ cosmetics: { ...(S.cosmetics || {}), status: v || null } }).then(() => toast(v ? 'Status zapisany' : 'Status usunięty', 'ok'));
+  }, 700);
+});
+
 // ───────── Czat ze znajomymi ─────────
 let chatInbox = [];
 let chatWith = null;   // znajomy, z którym jest otwarta rozmowa
@@ -899,8 +970,12 @@ $('chatForm').addEventListener('submit', async e => {
   catch (err) { toast(err.message, 'err'); }
   finally { $('chatSendBtn').disabled = false; $('chatInput').focus(); }
 });
+let inboxMax = -1;
 function onInbox(list) {
   chatInbox = Array.isArray(list) ? list : [];
+  const mx = chatInbox.reduce((m, x) => Math.max(m, x.id), 0);
+  if (inboxMax >= 0 && mx > inboxMax) window.voidSfx?.notify();
+  inboxMax = Math.max(inboxMax, mx);
   if (chatWith) chatInbox = chatInbox.filter(m => m.sender !== chatWith.uuid);
   renderFriends();
 }

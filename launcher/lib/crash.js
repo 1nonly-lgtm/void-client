@@ -55,13 +55,24 @@ function analyze(dir, since) {
   if (!text.trim()) return null;
 
   if (/OutOfMemoryError|Java heap space/i.test(text)) {
-    return { kind: 'ram', title: 'Za mało pamięci RAM', text: 'Grze zabrakło pamięci. Dodaj RAM w Opcjach (np. 6 GB) albo zdejmij ciężki resource pack lub shader.' };
+    return { kind: 'ram', title: 'Za mało pamięci RAM', text: 'Grze zabrakło pamięci. Dodaj RAM albo zdejmij ciężki resource pack lub shader.', fix: { action: 'ramUp', label: 'Dodaj 2 GB RAM-u i uruchom' } };
   }
   if (/UnsupportedClassVersionError|compiled by a more recent version of the Java Runtime/i.test(text)) {
     return { kind: 'java', title: 'Mod wymaga nowszej Javy', text: 'Któryś mod jest zrobiony pod nowszą wersję gry niż ten profil. Usuń ostatnio dodany mod albo sprawdź jego wersję w zakładce Mody.' };
   }
   if (/WGL: The driver does not appear to support OpenGL|GLFW error 65542|Pixel format not accelerated|EXCEPTION_ACCESS_VIOLATION[\s\S]{0,4000}(atio6axx|nvoglv|ig\d+icd|igxelpicd)/i.test(text)) {
-    return { kind: 'gpu', title: 'Problem ze sterownikiem karty graficznej', text: 'Sterownik grafiki się wysypał. Zaktualizuj sterownik (NVIDIA / AMD / Intel) ze strony producenta i uruchom ponownie komputer.' };
+    const vendor = /nvoglv|nvidia/i.test(text) ? ['NVIDIA', 'https://www.nvidia.com/pl-pl/drivers/'] : /atio6axx|amd|radeon/i.test(text) ? ['AMD', 'https://www.amd.com/pl/support/download/drivers.html'] : ['Intel', 'https://www.intel.pl/content/www/pl/pl/support/detect.html'];
+    return { kind: 'gpu', title: 'Problem ze sterownikiem karty graficznej', text: `Sterownik grafiki (${vendor[0]}) się wysypał. Zaktualizuj go ze strony producenta i uruchom ponownie komputer.`, fix: { action: 'url', label: `Pobierz sterownik ${vendor[0]}`, arg: vendor[1] } };
+  }
+
+  // brakujący mod (zależność) – można go od razu pobrać z Modrinth
+  const miss = /requires (?:any version|version [^,]*?) of '?([a-z0-9_\-]+)'?, which is missing/i.exec(text) || /requires mod ([a-z0-9_\-]+)[^\n]*?which is missing/i.exec(text);
+  if (miss) {
+    const dep = miss[1] === 'fabric' ? 'fabric-api' : miss[1];
+    return { kind: 'missing', title: `Brakuje moda: ${dep}`, text: `Któryś mod potrzebuje „${dep}”, a nie ma go w profilu. Launcher może go pobrać.`, fix: { action: 'install', label: `Pobierz ${dep} i uruchom`, arg: dep } };
+  }
+  if (/Exception reading .*level\.dat|Failed to load level|corrupted chunk|Couldn't load chunk/i.test(text)) {
+    return { kind: 'world', title: 'Uszkodzony świat', text: 'Gra nie może wczytać zapisu świata. Minecraft trzyma kopię level.dat_old – w folderze saves możesz ją przywrócić. Nie usuwaj świata!', fix: { action: 'folder', label: 'Otwórz folder światów', arg: 'saves' } };
   }
 
   const list = modFiles(dir);

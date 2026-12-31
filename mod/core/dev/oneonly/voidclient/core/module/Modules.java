@@ -104,6 +104,10 @@ public final class Modules {
             if (t < 0) return "-";
             return String.format(java.util.Locale.ROOT, "%.1f", t);
         }
+        @Override protected int valueColor() {
+            double t = Tps.value();
+            return t < 0 ? 0xFFFFFFFF : t >= 18 ? 0xFF86EFAC : t >= 14 ? 0xFFFDE047 : 0xFFF87171;
+        }
     }
 
     public static final class Coords extends HudModule.Line {
@@ -160,9 +164,29 @@ public final class Modules {
     }
 
     public static final class Armor extends HudModule {
-        Armor() { super("armor", "Zbroja", "Zbroja i przedmiot w ręce z wytrzymałością", true, 4, 184); }
+        public static final String[] STYLES = {"Liczba", "Procent", "Pasek"};
+        public int style = 0;
+        /** Ostrzeżenie, gdy część zbroi ma mniej niż 10% – raz na przedmiot. */
+        public boolean warn = true;
+        private final boolean[] warned = new boolean[5];
 
-        @Override public int width(Gfx g) { return 18 + g.width("0000") + 6; }
+        Armor() { super("armor", "Zbroja", "Zbroja i przedmiot w ręce z wytrzymałością – liczba, procent albo pasek", true, 4, 184); }
+
+        @Override public int width(Gfx g) { return 18 + (style == 2 ? 26 : g.width(style == 1 ? "100%" : "0000")) + 6; }
+
+        /** Co tick (VoidCore): ostrzega o prawie zniszczonej zbroi, także gdy HUD jest schowany. */
+        public void checkWarn(Game game) {
+            if (!warn || !game.hasPlayer()) return;
+            for (int i = 0; i < 4; i++) {
+                Game.Slot s = game.slot(i);
+                boolean low = !s.empty() && s.damageable() && s.max() > 0 && s.left() / (float) s.max() < 0.10f;
+                if (low && !warned[i]) {
+                    String[] part = {"Hełm", "Napierśnik", "Spodnie", "Buty"};
+                    dev.oneonly.voidclient.core.VoidCore.toast("⚠ " + part[i] + ": zostało " + Math.max(1, Math.round(100f * s.left() / s.max())) + "% wytrzymałości");
+                }
+                warned[i] = low;
+            }
+        }
 
         @Override public int height(Gfx g) { return 5 * 18; }
 
@@ -180,10 +204,16 @@ public final class Modules {
             String t;
             int color = 0xFFFFFFFF;
             if (s.damageable() && s.max() > 0) {
-                t = Integer.toString(s.left());
                 float pct = s.left() / (float) s.max();
+                t = style == 1 ? Math.round(pct * 100) + "%" : Integer.toString(s.left());
                 if (pct < 0.15f) color = 0xFFFF5555;
                 else if (pct < 0.4f) color = 0xFFFFC94D;
+                if (style == 2) {
+                    int bx = x + 20, by = sy + 6, bw = 24;
+                    g.fill(bx, by, bx + bw, by + 4, 0xFF1A1030);
+                    g.fill(bx, by, bx + Math.max(1, Math.round(bw * pct)), by + 4, color == 0xFFFFFFFF ? Theme.accent() : color);
+                    return;
+                }
             } else {
                 t = s.count() > 1 ? Integer.toString(s.count()) : "";
             }

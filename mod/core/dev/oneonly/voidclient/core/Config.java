@@ -34,11 +34,13 @@ public final class Config {
         Integer emoteKey, cursorKey, clipKey;
         String sky;
         Integer crossShape, crossColor, crossSize, outlineColor;
-        Boolean crossDot, crossOutline;
+        Boolean crossDot, crossOutline, crossMirror;
+        String crossPixels;
         Float vmX, vmY, vmZ, vmScale;
         Integer vmRotX, vmRotY, vmRotZ, aspect;
         Boolean tntRadius, miningTime, miningBar, miningAbove;
-        Integer spotifyStyle;
+        Integer spotifyStyle, armorStyle;
+        Boolean armorWarn;
         List<Waypoints.Point> waypoints = new ArrayList<>();
         Map<String, Entry> modules = new HashMap<>();
     }
@@ -82,6 +84,8 @@ public final class Config {
             if (d.crossSize != null) Look.size = Math.max(2, Math.min(10, d.crossSize));
             if (d.outlineColor != null) Look.outlineColor = Math.floorMod(d.outlineColor, Look.OUTLINE_NAMES.length);
             if (d.crossDot != null) Look.dot = d.crossDot;
+            if (d.crossMirror != null) Look.mirror = d.crossMirror;
+            Look.loadPixels(d.crossPixels);
             if (d.crossOutline != null) Look.outline = d.crossOutline;
             if (d.vmX != null) View.x = d.vmX;
             if (d.vmY != null) View.y = d.vmY;
@@ -93,6 +97,8 @@ public final class Config {
             if (d.aspect != null) View.aspect = Math.floorMod(d.aspect, View.ASPECTS.length);
             if (d.tntRadius != null) Modules.TNT.radius = d.tntRadius;
             if (d.spotifyStyle != null) Modules.SPOTIFY.style = Math.floorMod(d.spotifyStyle, 3);
+            if (d.armorStyle != null) Modules.ARMOR.style = Math.floorMod(d.armorStyle, 3);
+            if (d.armorWarn != null) Modules.ARMOR.warn = d.armorWarn;
             if (d.miningTime != null) Modules.MINING.time = d.miningTime;
             if (d.miningBar != null) Modules.MINING.bar = d.miningBar;
             if (d.miningAbove != null) Modules.MINING.aboveBlock = d.miningAbove;
@@ -139,6 +145,8 @@ public final class Config {
         d.crossColor = Look.color;
         d.crossSize = Look.size;
         d.crossDot = Look.dot;
+        d.crossMirror = Look.mirror;
+        d.crossPixels = Look.pixelsString();
         d.crossOutline = Look.outline;
         d.outlineColor = Look.outlineColor;
         d.vmX = View.x; d.vmY = View.y; d.vmZ = View.z; d.vmScale = View.scale;
@@ -146,6 +154,8 @@ public final class Config {
         d.aspect = View.aspect;
         d.tntRadius = Modules.TNT.radius;
         d.spotifyStyle = Modules.SPOTIFY.style;
+        d.armorStyle = Modules.ARMOR.style;
+        d.armorWarn = Modules.ARMOR.warn;
         d.miningTime = Modules.MINING.time;
         d.miningBar = Modules.MINING.bar;
         d.miningAbove = Modules.MINING.aboveBlock;

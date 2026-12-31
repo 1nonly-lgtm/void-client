@@ -16,8 +16,8 @@ import java.util.Map;
 public final class CosmeticNames {
     private CosmeticNames() {}
 
-    public static final String[] CATS = {"cape", "wings", "hat", "pet", "fx", "nametag", "emote"};
-    public static final String[] LABELS = {"Peleryny", "Skrzydła", "Czapki", "Zwierzaki", "Efekty", "Nicki", "Emotki"};
+    public static final String[] CATS = {"cape", "wings", "hat", "pet", "fx", "back", "aura", "nametag", "emote"};
+    public static final String[] LABELS = {"Peleryny", "Skrzydła", "Czapki", "Zwierzaki", "Efekty", "Plecaki", "Aury", "Nicki", "Emotki"};
     private static Map<String, List<String[]>> all;
 
     public static synchronized List<String[]> list(String cat) {

@@ -383,6 +383,29 @@ ipcMain.handle('import:stable', () => {
   const copied = ids.filter(id => game.importStableInstance(id, game.instanceDir(id), true)).length;
   return { profiles: ids.length, copied, settings: settings.publicView() };
 });
+// Lekarz gry (lib/doctor.js): przegląd profilu i naprawy jednym kliknięciem.
+ipcMain.handle('doctor:check', async (_, profileId) => {
+  const p = profileById(profileId);
+  return lazy('doctor').checkup(lazy('game').instanceDir(p.id), await profileMc(p), settings.get(), lazy('game').ROOT);
+});
+ipcMain.handle('doctor:fix', async (_, { profileId, action, arg } = {}) => {
+  const p = profileById(profileId);
+  const dir = lazy('game').instanceDir(p.id);
+  const { shell } = require('electron');
+  switch (action) {
+    case 'ram': settings.update({ ram: Math.max(2, Math.min(32, Number(arg) || 4)) }); return 'Ustawiono ' + settings.get().ram + ' GB RAM-u';
+    case 'ramUp': settings.update({ ram: Math.min(Math.max(2, Math.floor(require('os').totalmem() / 1024 ** 3) - 2), (Number(settings.get().ram) || 4) + 2) }); return 'Gra ma teraz ' + settings.get().ram + ' GB RAM-u';
+    case 'disable': return 'Wyłączono ' + lazy('crash').disable(dir, arg);
+    case 'install': {
+      const names = await lazy('modrinth').install({ projectId: String(arg), type: 'mod', mc: await profileMc(p), loader: p.loader, instanceDir: dir });
+      return 'Pobrano: ' + names.join(', ');
+    }
+    case 'clean': return 'Zwolniono ' + lazy('doctor').clean(lazy('game').ROOT, dir) + ' MB';
+    case 'folder': { const f = require('path').resolve(dir, String(arg || '.')); require('fs').mkdirSync(f, { recursive: true }); shell.openPath(f); return null; }
+    case 'url': if (/^https:\/\/(www\.)?(nvidia|amd|intel)\./.test(String(arg))) shell.openExternal(String(arg)); return null;
+    default: throw new Error('Nieznana naprawa');
+  }
+});
 ipcMain.handle('crash:disable', (_, { profileId, file }) => lazy('crash').disable(lazy('game').instanceDir(profileById(profileId).id), file));
 
 // ───────── Start ─────────
@@ -453,6 +476,14 @@ async function chatTick() {
   send('chat:inbox', inbox);
 }
 ipcMain.handle('chat:inbox', () => inbox);
+// Dźwięki w stylu Minecrafta – z plików gry na dysku (lib/mcsounds.js). Null, gdy gry jeszcze nie było.
+ipcMain.handle('sfx:mc', () => {
+  const s = lazy('mcsounds').load(lazy('game').ROOT);
+  if (!s) return null;
+  const out = {};
+  for (const [k, b] of Object.entries(s)) out[k] = new Uint8Array(b.buffer, b.byteOffset, b.byteLength);
+  return out;
+});
 ipcMain.handle('chat:list', async (_, { uuid, after } = {}) => {
   const msgs = await lazy('friends').msgList(uuid, after);
   inbox = inbox.filter(m => m.sender !== uuid);

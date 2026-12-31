@@ -266,9 +266,8 @@ public final class YarnGame implements Game {
 
     @Override
     public boolean outlineSupported() {
-        // 1.20 – 1.21.8: kolor podajemy przy rysowaniu ramki; od 1.21.9 ramka idzie innym torem
-        String v = FabricLoader.getInstance().getModContainer("minecraft").map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("");
-        return !(v.startsWith("1.21.9") || v.startsWith("1.21.10") || v.startsWith("1.21.11"));
+        // 1.20 – 1.21.1: 4 liczby przy drawCuboidShapeOutline; 1.21.2+: int ARGB w drawBlockOutline (też 1.21.9+, obok OutlineRenderState)
+        return true;
     }
 
     @Override

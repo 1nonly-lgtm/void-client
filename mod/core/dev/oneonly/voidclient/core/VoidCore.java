@@ -43,6 +43,7 @@ public final class VoidCore {
         boolean wheel = Keybinds.pressed("emote", Keybinds.emote);
         if (Keybinds.pressed("clip", Keybinds.clip) && !typing) Clips.request(game);
         try { Clips.tick(game); } catch (Throwable ignored) {}
+        try { Modules.ARMOR.checkWarn(game); } catch (Throwable ignored) {}
         Waypoints.tick(game);
         status();
         try { Screenshots.tick(game); } catch (Throwable ignored) {}

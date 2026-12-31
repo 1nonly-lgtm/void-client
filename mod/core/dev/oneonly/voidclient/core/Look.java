@@ -2,7 +2,38 @@ package dev.oneonly.voidclient.core;
 
 /** Własny celownik i kolor obramowania bloku (ustawienia w zakładce „Celownik”). */
 public final class Look {
-    public static final String[] SHAPES = {"Krzyż", "Krzyż z przerwą", "Kropka", "Kwadrat", "Iks", "Okrąg"};
+    public static final String[] SHAPES = {"Krzyż", "Krzyż z przerwą", "Kropka", "Kwadrat", "Iks", "Okrąg", "Rysowany"};
+    /** Własny celownik rysowany piksel po pikselu (kształt „Rysowany”): siatka N×N, środek to środek ekranu. */
+    public static final int N = 15, CUSTOM = 6;
+    public static final boolean[] pixels = new boolean[N * N];
+    public static boolean mirror = true;
+    static { resetPixels(); }
+
+    public static void resetPixels() {
+        java.util.Arrays.fill(pixels, false);
+        int m = N / 2;
+        for (int i = 2; i <= 5; i++) { pixels[m * N + m - i] = pixels[m * N + m + i] = pixels[(m - i) * N + m] = pixels[(m + i) * N + m] = true; }
+        pixels[m * N + m] = true;
+    }
+
+    /** Klik w siatce edytora – z symetrią zmienia od razu 4 (albo 8) pola. */
+    public static void togglePixel(int px, int py) {
+        boolean v = !pixels[py * N + px];
+        int q = N - 1;
+        int[][] pts = mirror ? new int[][]{{px, py}, {q - px, py}, {px, q - py}, {q - px, q - py}, {py, px}, {q - py, px}, {py, q - px}, {q - py, q - px}} : new int[][]{{px, py}};
+        for (int[] p : pts) pixels[p[1] * N + p[0]] = v;
+    }
+
+    public static String pixelsString() {
+        StringBuilder b = new StringBuilder(N * N);
+        for (boolean p : pixels) b.append(p ? '1' : '0');
+        return b.toString();
+    }
+
+    public static void loadPixels(String s) {
+        if (s == null || s.length() != N * N) return;
+        for (int i = 0; i < N * N; i++) pixels[i] = s.charAt(i) == '1';
+    }
     public static final String[] COLOR_NAMES = {"Akcent", "Biały", "Fioletowy", "Różowy", "Zielony", "Czerwony", "Żółty", "Błękitny", "Czarny"};
     private static final int[] COLORS = {0, 0xFFFFFFFF, 0xFFA855F7, 0xFFF472B6, 0xFF4ADE80, 0xFFF87171, 0xFFFACC15, 0xFF38BDF8, 0xFF000000};
 
@@ -70,6 +101,14 @@ public final class Look {
                     bar(g, cx + i, cy - i, cx + i + 1, cy - i + 1, c, grow);
                 }
                 break;
+            case CUSTOM: {
+                int m = N / 2;
+                for (int i = 0; i < N * N; i++) if (pixels[i]) {
+                    int px = cx - m + i % N, py = cy - m + i / N;
+                    bar(g, px, py, px + 1, py + 1, c, grow);
+                }
+                break;
+            }
             default: {
                 int r = Math.max(3, s);
                 for (int a = 0; a < 64; a++) {
@@ -79,7 +118,7 @@ public final class Look {
                 }
             }
         }
-        if (dot && shape != 2) bar(g, cx, cy, cx + 1, cy + 1, c, grow);
+        if (dot && shape != 2 && shape != CUSTOM) bar(g, cx, cy, cx + 1, cy + 1, c, grow);
     }
 
     private static void bar(Gfx g, int x1, int y1, int x2, int y2, int c, int grow) {

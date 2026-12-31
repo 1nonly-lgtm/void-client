@@ -606,6 +606,7 @@ function makeFx(kind) {
   if (kind === 'konfetti') { const cols = ['#f472b6', '#facc15', '#4ade80', '#38bdf8', '#a78bfa', '#fb923c']; const txs = cols.map(c => spriteTex(x => { x.fillStyle = c; x.fillRect(10, 4, 12, 24); })); for (let i = 0; i < 44; i++) parts.push({ s: sprite(txs[i % 6], false, 1.1), ph: rnd() * 2.5, a: rnd() * PI * 2, v: 8 + rnd() * 10 }); }
   if (kind === 'chmurka') { const cm = new T.MeshLambertMaterial({ color: 0x94a3b8, emissive: 0x1e293b }); const cl = new T.Group(); cl.position.y = 40; [[0, 0, 0, 5], [-4, -.5, 0, 3.6], [4, -.5, 0, 3.8], [-1.5, 1.8, 0, 3.2], [2, 1.5, 0, 3]].forEach(([x, y, z, r]) => { const b = box(r * 1.6, r * 1.1, r * 1.3, cm); b.position.set(x, y, z); cl.add(b); }); g.add(cl); parts.push({ cl }); const tx = spriteTex(x => { x.fillStyle = '#7dd3fc'; x.fillRect(14, 4, 4, 24); }); for (let i = 0; i < 26; i++) parts.push({ s: sprite(tx, false, 1.2), ph: rnd(), x: (rnd() - .5) * 12, z: (rnd() - .5) * 6 }); }
   if (FX2[kind]) return FX2[kind](g, sprite);
+  if (kind.startsWith('slad_')) return makeTrail(kind, g, sprite);
   let seed = 0;
   return { obj: g, update(t) {
     if (['tornado', 'krag', 'motylki', 'swietliki', 'dziura', 'platki', 'konfetti', 'chmurka'].includes(kind)) { parts.forEach((p, i) => { const s = p.s;
@@ -764,16 +765,144 @@ function makeNametag(id) {
   spr.scale.set(24, 4.5, 1); spr.position.set(0, 38, 0); spr.renderOrder = 10;
   return { obj: spr, update: () => { ntDraw(g, id, NT_NAME, performance.now(), 256, 48, 26); tex.needsUpdate = true; } };
 }
+
+/* ---------------- plecaki (na plecach, przyczepione do ciała jak skrzydła) ---------------- */
+// Ciało: y 12–24, plecy na z = -2. Animacje zapętlają się co 4 s (tyle trwa pętla w modzie).
+const Q4 = PI / 2; // 1 obrót na 4 s
+function makeBack(kind) {
+  const g = new T.Group(); let up = () => {};
+  g.position.set(0, 18, -2);
+  if (kind === 'plecak') {
+    const br = lam(0x8b5a2b, 0x1a0d03), dk = lam(0x5b3a1a), bk = lam(0xc9a46b);
+    const b = box(7, 8, 3.2, br); b.position.z = -1.6; g.add(b);
+    const flap = box(7.2, 3, 3.4, dk); flap.position.set(0, 3, -1.6); g.add(flap);
+    const pocket = box(5, 3, 1.2, dk); pocket.position.set(0, -1.6, -3.6); g.add(pocket);
+    const buckle = box(1.2, 1.2, .4, bk); buckle.position.set(0, 1.6, -3.4); g.add(buckle);
+    [-2.4, 2.4].forEach(x => { const st = box(1, 9, .4, dk); st.position.set(x, .5, .2); g.add(st); });
+    const roll = new T.Mesh(new T.CylinderGeometry(1.3, 1.3, 7.4, 10), lam(0x4d7c0f)); roll.rotation.z = PI / 2; roll.position.set(0, 4.6, -1.6); g.add(roll);
+  } else if (kind === 'jetpack') {
+    const mt = lam(0x9ca3af, 0x111827), dk = lam(0x374151), acc = bas(0xa78bfa);
+    [-1.9, 1.9].forEach(x => { const c = new T.Mesh(new T.CylinderGeometry(1.7, 1.7, 8, 12), mt); c.position.set(x, 0, -2); g.add(c); const cap = new T.Mesh(new T.SphereGeometry(1.7, 12, 8, 0, PI * 2, 0, PI / 2), mt); cap.position.set(x, 4, -2); g.add(cap); const n = new T.Mesh(new T.CylinderGeometry(1, 1.5, 1.6, 10), dk); n.position.set(x, -4.8, -2); g.add(n); });
+    const strip = box(.6, 6, .3, acc); strip.position.set(0, 0, -3.6); g.add(strip);
+    const fl = [], tx = TEX.glow('rgba(255,170,60,1)'), tx2 = TEX.glow('rgba(167,139,250,1)');
+    [-1.9, 1.9].forEach(x => { for (let i = 0; i < 6; i++) { const sp = new T.Sprite(new T.SpriteMaterial({ map: i % 2 ? tx : tx2, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); g.add(sp); fl.push({ sp, x, i }); } });
+    up = t => fl.forEach(f => { const u = (t * 2 + f.i / 6) % 1; f.sp.position.set(f.x + Math.sin(t * 40 + f.i) * .2, -6 - u * 6, -2); const s = (1 - u) * 2.6 + .6; f.sp.scale.set(s, s, 1); f.sp.material.opacity = 1 - u; });
+  } else if (kind === 'gitara') {
+    const wd = lam(0xb45309, 0x1c0a00), dk = lam(0x1c1917), str = bas(0xe5e7eb);
+    const gr = new T.Group(); gr.rotation.z = -.6; gr.position.z = -1.4; g.add(gr);
+    const lo = box(7, 6, 1.6, wd); lo.position.y = -4; gr.add(lo); const hi = box(5.6, 4.4, 1.6, wd); hi.position.y = .6; gr.add(hi);
+    const hole = new T.Mesh(new T.CircleGeometry(1.2, 14), dk); hole.position.set(0, -1.6, -.81); hole.rotation.y = PI; gr.add(hole);
+    const neck = box(1.2, 10, 1, lam(0x78350f)); neck.position.y = 7.4; gr.add(neck); const head = box(1.8, 2.6, 1.1, dk); head.position.y = 13.4; gr.add(head);
+    [-.3, 0, .3].forEach(x => { const s2 = box(.1, 17, .1, str); s2.position.set(x, 4.5, -.9); gr.add(s2); });
+  } else if (kind === 'kolczan') {
+    const lt = lam(0x92400e, 0x1c0a00), dk = lam(0x451a03);
+    const q = new T.Group(); q.rotation.z = .5; q.position.z = -1.8; g.add(q);
+    const c = new T.Mesh(new T.CylinderGeometry(1.8, 1.5, 11, 12), lt); q.add(c);
+    [-3.5, 0, 3.5].forEach(y => { const r = new T.Mesh(new T.CylinderGeometry(1.85, 1.85, .6, 12), dk); r.position.y = y; q.add(r); });
+    const cols = [0xf472b6, 0xa78bfa, 0x38bdf8, 0xfacc15, 0x4ade80];
+    const arrows = cols.map((cc, i) => { const a = new T.Group(); a.position.set(Math.cos(i * 1.3) * .8, 5.5, Math.sin(i * 1.3) * .8); const sh = box(.3, 5, .3, lam(0xd6d3d1)); sh.position.y = 1.5; const f = box(.9, 1.6, .1, bas(cc)); f.position.y = 3.4; const f2 = f.clone(); f2.rotation.y = PI / 2; a.add(sh, f, f2); q.add(a); return a; });
+    up = t => arrows.forEach((a, i) => a.rotation.z = Math.sin(t * Q4 * 2 + i) * .06);
+  } else if (kind === 'miecz') {
+    const bl = lam(0xc4b5fd, 0x4c1d95), ed = bas(0xede9fe), gd = lam(0x7c3aed), hd = lam(0x1e1b4b);
+    const sw = new T.Group(); sw.rotation.z = .75; sw.position.z = -1.2; g.add(sw);
+    const blade = box(1.8, 15, .6, bl); blade.position.y = 4; sw.add(blade);
+    const edge = box(.5, 15, .7, ed); edge.position.set(.9, 4, 0); sw.add(edge);
+    const tip = box(1.2, 1.2, .6, bl); tip.rotation.z = PI / 4; tip.position.y = 11.6; sw.add(tip);
+    const guard = box(6, 1.2, 1.2, gd); guard.position.y = -4; sw.add(guard);
+    const grip = box(1.1, 4, 1.1, hd); grip.position.y = -6.6; sw.add(grip);
+    const gem = new T.Mesh(new T.OctahedronGeometry(.9), bas(0xf0abfc)); gem.position.set(0, -4, -.7); sw.add(gem);
+    const glow = new T.Sprite(new T.SpriteMaterial({ map: TEX.glow('rgba(196,181,253,1)'), transparent: true, depthWrite: false, blending: T.AdditiveBlending })); glow.position.set(0, 4, -.4); sw.add(glow);
+    up = t => { const k = .5 + .5 * Math.sin(t * Q4 * 2); glow.scale.set(5 + k * 2, 17, 1); glow.material.opacity = .25 + k * .35; gem.rotation.y = t * Q4 * 2; };
+  } else if (kind === 'tarcza') {
+    const rim = lam(0x6b7280, 0x111827), face = lam(0x312e81, 0x0b0a2a), em = bas(0xa78bfa);
+    const sh = new T.Group(); sh.position.z = -1.4; g.add(sh);
+    const d = new T.Mesh(new T.CylinderGeometry(5.5, 5.5, 1, 24), face); d.rotation.x = PI / 2; sh.add(d);
+    const r = new T.Mesh(new T.TorusGeometry(5.5, .6, 8, 28), rim); sh.add(r);
+    const star = new T.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * PI * 2 + PI / 2, rr = i % 2 ? 1.4 : 3.4; i ? star.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : star.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+    const st = new T.Mesh(new T.ShapeGeometry(star), em); st.position.z = -.56; st.rotation.y = PI; sh.add(st);
+    up = t => { st.material.color.setHSL(.72 + Math.sin(t * Q4 * 2) * .04, .9, .7); };
+  }
+  return { obj: g, update: up };
+}
+
+/* ---------------- aury (krąg pod stopami) ---------------- */
+function auraTex(draw) { const c = canvas(128, 128), x = c.getContext('2d'); draw(x); const t = new T.CanvasTexture(c); return t; }
+function flatPlane(tex, size, add) { const m = new T.Mesh(new T.PlaneGeometry(size, size), new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: T.DoubleSide, blending: add ? T.AdditiveBlending : T.NormalBlending })); m.rotation.x = -PI / 2; m.position.y = .15; return m; }
+function makeAura(kind) {
+  const g = new T.Group(); let up = () => {};
+  const spr = (tex, size) => { const s = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); s.scale.set(size, size, 1); g.add(s); return s; };
+  if (kind === 'ogien') {
+    const ring = flatPlane(auraTex(x => { const gr = x.createRadialGradient(64, 64, 30, 64, 64, 62); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(.55, 'rgba(255,120,30,.9)'); gr.addColorStop(.75, 'rgba(255,200,80,.6)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); }), 26, true); g.add(ring);
+    const tx = TEX.glow('rgba(255,140,40,1)'), tx2 = TEX.glow('rgba(255,70,20,1)');
+    const fl = Array.from({ length: 22 }, (_, i) => ({ s: spr(i % 2 ? tx : tx2, 2.4), a: i / 22 * PI * 2, ph: i * .37 }));
+    up = t => { ring.rotation.z = t * Q4; fl.forEach(f => { const u = (t + f.ph) % 1; f.s.position.set(Math.cos(f.a + t * Q4) * 10, u * 5, Math.sin(f.a + t * Q4) * 10); f.s.material.opacity = 1 - u; const sc = 2.6 - u * 1.6; f.s.scale.set(sc, sc, 1); }); };
+  } else if (kind === 'lod') {
+    const ring = flatPlane(auraTex(x => { x.strokeStyle = 'rgba(165,243,252,.9)'; x.lineWidth = 3; x.beginPath(); x.arc(64, 64, 54, 0, PI * 2); x.stroke(); x.lineWidth = 1.5; x.beginPath(); x.arc(64, 64, 44, 0, PI * 2); x.stroke(); for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2; x.beginPath(); x.moveTo(64 + Math.cos(a) * 44, 64 + Math.sin(a) * 44); x.lineTo(64 + Math.cos(a) * 54, 64 + Math.sin(a) * 54); x.stroke(); } }), 26, true); g.add(ring);
+    const cm = new T.MeshLambertMaterial({ color: 0xa5f3fc, emissive: 0x0e7490, transparent: true, opacity: .85 });
+    const cr = Array.from({ length: 8 }, (_, i) => { const m = new T.Mesh(new T.OctahedronGeometry(1.3), cm); m.scale.y = 2; g.add(m); return { m, a: i / 8 * PI * 2 }; });
+    up = t => { ring.rotation.z = -t * Q4 * .5 * 2; cr.forEach((c, i) => { c.m.position.set(Math.cos(c.a + t * Q4) * 11, 2.6 + Math.sin(t * Q4 * 2 + i) * .8, Math.sin(c.a + t * Q4) * 11); c.m.rotation.y = t * Q4 * 2; }); };
+  } else if (kind === 'runy') {
+    const tx = auraTex(x => { x.strokeStyle = 'rgba(134,239,172,1)'; x.fillStyle = 'rgba(134,239,172,1)'; x.lineWidth = 2.5; x.beginPath(); x.arc(64, 64, 58, 0, PI * 2); x.stroke(); x.beginPath(); x.arc(64, 64, 46, 0, PI * 2); x.stroke();
+      for (const off of [0, PI / 3]) { x.beginPath(); for (let i = 0; i <= 3; i++) { const a = off + i / 3 * PI * 2 - PI / 2; i ? x.lineTo(64 + Math.cos(a) * 46, 64 + Math.sin(a) * 46) : x.moveTo(64 + Math.cos(a) * 46, 64 + Math.sin(a) * 46); } x.stroke(); }
+      x.font = 'bold 10px monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; const r = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃ'; for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2; x.save(); x.translate(64 + Math.cos(a) * 52, 64 + Math.sin(a) * 52); x.rotate(a + PI / 2); x.fillText(r[i], 0, 0); x.restore(); } });
+    const ring = flatPlane(tx, 28, true); g.add(ring); const ring2 = flatPlane(tx, 16, true); ring2.position.y = .3; g.add(ring2);
+    up = t => { ring.rotation.z = t * Q4 * .5 * 2 / 2; ring2.rotation.z = -t * Q4; ring.material.opacity = .7 + .3 * Math.sin(t * Q4 * 4); };
+  } else if (kind === 'pustka') {
+    const disc = flatPlane(auraTex(x => { const gr = x.createRadialGradient(64, 64, 0, 64, 64, 62); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(.5, 'rgba(30,10,60,.95)'); gr.addColorStop(.8, 'rgba(124,58,237,.6)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+      x.strokeStyle = 'rgba(196,181,253,.7)'; x.lineWidth = 2; for (let k = 0; k < 4; k++) { x.beginPath(); for (let i = 0; i < 60; i++) { const a = k / 4 * PI * 2 + i * .09, r = 8 + i * .9; i ? x.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r) : x.moveTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); } x.stroke(); } }), 26, false); g.add(disc);
+    const tx = TEX.glow('rgba(196,181,253,1)');
+    const ps = Array.from({ length: 16 }, (_, i) => ({ s: spr(tx, 1.4), a: i / 16 * PI * 2, ph: i / 16 }));
+    up = t => { disc.rotation.z = t * Q4 * 2; ps.forEach(p => { const u = (t / 2 + p.ph) % 1, r = 14 * (1 - u); p.s.position.set(Math.cos(p.a + u * 4) * r, .6 + u * 1.5, Math.sin(p.a + u * 4) * r); p.s.material.opacity = Math.sin(u * PI); }); };
+  } else if (kind === 'kwiaty') {
+    const cols = [0xf472b6, 0xfacc15, 0xffffff, 0xa78bfa, 0xfb7185];
+    const fl = Array.from({ length: 12 }, (_, i) => { const f = new T.Group(); const a = i / 12 * PI * 2; f.position.set(Math.cos(a) * 10, 0, Math.sin(a) * 10); const st = box(.3, 2.4, .3, lam(0x16a34a)); st.position.y = 1.2; f.add(st); const pm = bas(cols[i % cols.length]); for (let k = 0; k < 4; k++) { const p = box(1, .3, .6, pm); p.position.set(Math.cos(k * Q4) * .6, 2.5, Math.sin(k * Q4) * .6); p.rotation.y = -k * Q4; f.add(p); } const c = box(.6, .4, .6, bas(0xfde047)); c.position.y = 2.6; f.add(c); g.add(f); return f; });
+    const grass = flatPlane(auraTex(x => { const gr = x.createRadialGradient(64, 64, 36, 64, 64, 62); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(.6, 'rgba(74,222,128,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); }), 26, false); g.add(grass);
+    up = t => fl.forEach((f, i) => { f.rotation.z = Math.sin(t * Q4 * 2 + i) * .12; f.scale.setScalar(1 + .08 * Math.sin(t * Q4 * 4 + i)); });
+  } else if (kind === 'prad') {
+    const ring = flatPlane(auraTex(x => { x.strokeStyle = 'rgba(125,211,252,1)'; x.shadowColor = '#7dd3fc'; x.shadowBlur = 8; x.lineWidth = 3; x.beginPath(); x.arc(64, 64, 52, 0, PI * 2); x.stroke(); }), 26, true); g.add(ring);
+    const lm = new T.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, blending: T.AdditiveBlending });
+    const bolts = Array.from({ length: 7 }, () => { const grp = new T.Group(); const segs = Array.from({ length: 4 }, () => { const b = box(.25, 1.6, .25, lm); grp.add(b); return b; }); g.add(grp); return { grp, segs }; });
+    up = t => { const k = Math.floor(t * 12); ring.material.opacity = .6 + .4 * HSH(k, 1, 9); bolts.forEach((b, i) => { const vis = HSH(k, i, 2) < .55; b.grp.visible = vis; if (!vis) return; const a = HSH(k, i, 3) * PI * 2; let px = Math.cos(a) * 11, py = 0, pz = Math.sin(a) * 11; b.segs.forEach((s2, j) => { const nx = px + (HSH(k, i * 7 + j, 4) - .5) * 2.4, ny = py + 1.5, nz = pz + (HSH(k, i * 7 + j, 5) - .5) * 2.4; s2.position.set((px + nx) / 2, (py + ny) / 2, (pz + nz) / 2); s2.lookAt(nx, ny, nz); s2.rotateX(PI / 2); px = nx; py = ny; pz = nz; }); }); };
+  }
+  return { obj: g, update: up };
+}
+
+/* ---------------- ślady (efekty za plecami: płyną od stóp do tyłu) ---------------- */
+function makeTrail(kind, g, sprite) {
+  const N = 34, parts = [];
+  const cfg = {
+    slad_ogien: () => { const a = TEX.glow('rgba(255,150,40,1)'), b = TEX.glow('rgba(255,60,20,1)'); return i => sprite(i % 2 ? a : b, true, 3); },
+    slad_tecza: () => { const cols = ['rgba(248,113,113,1)', 'rgba(251,146,60,1)', 'rgba(250,204,21,1)', 'rgba(74,222,128,1)', 'rgba(56,189,248,1)', 'rgba(167,139,250,1)'].map(c => TEX.glow(c)); return i => sprite(cols[i % cols.length], true, 2.4); },
+    slad_gwiazdy: () => { const st = spriteTex(x => { x.fillStyle = '#fde68a'; x.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * PI * 2 - PI / 2, r = i % 2 ? 5 : 13; i ? x.lineTo(16 + Math.cos(a) * r, 16 + Math.sin(a) * r) : x.moveTo(16 + Math.cos(a) * r, 16 + Math.sin(a) * r); } x.fill(); }); return () => sprite(st, true, 2); },
+    slad_platki: () => { const tx = spriteTex(x => { x.fillStyle = '#fbcfe8'; x.beginPath(); x.ellipse(16, 16, 6, 11, .6, 0, PI * 2); x.fill(); }); return () => sprite(tx, false, 1.6); },
+    slad_dym: () => { const tx = spriteTex(x => { const gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(148,163,184,.8)'); gr.addColorStop(1, 'rgba(148,163,184,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); }); return () => sprite(tx, false, 4); }
+  }[kind]();
+  for (let i = 0; i < N; i++) parts.push({ s: cfg(i), ph: i / N, side: i % 2 ? 1 : -1, j: HSH(i, 3, 7) });
+  return { obj: g, update(t) {
+    parts.forEach((p, i) => {
+      const u = (t / 2 + p.ph) % 1; // 2 s na przelot – pętla 4 s się zgadza
+      const z = -3 - u * 26, y = 1 + u * (kind === 'slad_dym' ? 8 : 3) + Math.sin(u * 9 + p.j * 6) * .6;
+      const x = p.side * 1.6 + Math.sin(u * 7 + p.j * 6) * (1 + u * 2);
+      p.s.position.set(x, y, z);
+      p.s.material.opacity = Math.min(1, (1 - u) * 1.6) * (u < .04 ? u * 25 : 1);
+      const sc = kind === 'slad_dym' ? 2 + u * 6 : (1 - u * .6) * (kind === 'slad_ogien' ? 3.2 : 2.2);
+      p.s.scale.set(sc, sc, 1);
+      if (kind === 'slad_platki' || kind === 'slad_gwiazdy') p.s.material.rotation = t * Q4 * 2 + i;
+    });
+  } };
+}
 const CATS = [
   { id: 'cape', name: 'Peleryny', items: CAPES.map(([id, n]) => [id, n]) },
   { id: 'wings', name: 'Skrzydła', items: [['anielskie', 'Anielskie'], ['zlote', 'Złote'], ['feniks', 'Feniks'], ['ogniste', 'Ogniste'], ['krysztalowe', 'Kryształowe 3D'], ['pikselowe', 'Pikselowe 3D'], ['galaktyczne', 'Galaktyczne'], ['cyber', 'Cyber'], ['teczowe', 'Tęczowe'], ['natury', 'Natury'], ['nietoperza', 'Nietoperza'], ['plazmowe', 'Plazmowe'], ['lawowe', 'Lawowe'], ['zorzowe', 'Zorzowe'], ['glitch', 'Glitch'], ['sniezne', 'Śnieżne'], ['kruka', 'Kruka'], ['pawie', 'Pawie'], ['rozowe', 'Różowe'], ['diamentowe', 'Diamentowe 3D'], ['ametystowe', 'Ametystowe 3D'], ['ostrza', 'Neonowe ostrza 3D'], ['ostrzalod', 'Lodowe ostrza 3D'], ['szmaragdowe', 'Szmaragdowe 3D'], ['rubinowe', 'Rubinowe 3D'], ['zlotepix', 'Złote pikselowe 3D'], ['snieznepix', 'Śnieżne pikselowe 3D'], ['szkielet', 'Szkielet smoka 3D'], ['zebatki', 'Zębatki 3D'], ['kule', 'Świetliste kule 3D'], ['demona', 'Demona'], ['smocze', 'Smocze'], ['cienia', 'Cienia'], ['lodowe', 'Lodowe'], ['kosciane', 'Kościane'], ['mechaniczne', 'Mechaniczne'], ['motyle', 'Motyle'], ['wrozki', 'Wróżki'], ['energia', 'Energia'], ['m_anielskie', 'Małe anielskie'], ['m_demona', 'Małe demona'], ['m_nietoperza', 'Małe nietoperza'], ['m_smocze', 'Małe smocze'], ['m_feniks', 'Mały feniks'], ['m_kruka', 'Małe kruka'], ['m_rozowe', 'Małe różowe'], ['m_ogniste', 'Małe ogniste'], ['m_galaktyczne', 'Małe galaktyczne'], ['m_cienia', 'Małe cienia'], ['m_lodowe', 'Małe lodowe'], ['m_energia', 'Mała energia'], ['m_motyle', 'Małe motyle'], ['m_wrozki', 'Małe wróżki'], ['m_krysztalowe', 'Małe kryształowe 3D'], ['m_pikselowe', 'Małe pikselowe 3D'], ['zachodu', 'Zachodu'], ['oceaniczne', 'Oceaniczne'], ['nocne', 'Nocne'], ['matrix', 'Matrix'], ['burzowe', 'Burzowe']] },
   { id: 'hat', name: 'Czapki', items: [['korona', 'Korona'], ['aureola', 'Aureola'], ['rogi', 'Rogi'], ['wiking', 'Hełm wikinga'], ['kot', 'Kocie uszy'], ['lis', 'Lisie uszy'], ['czarodziej', 'Czarodziej'], ['mikolaj', 'Czapka Mikołaja'], ['cylinder', 'Cylinder'], ['sluchawki', 'Słuchawki RGB'], ['okulary', 'Okulary'], ['wianek', 'Wianek'], ['dynia', 'Dynia'], ['kowboj', 'Kapelusz kowboja'], ['daszek', 'Czapka z daszkiem'], ['zimowa', 'Zimowa czapka'], ['astronauta', 'Hełm astronauty'], ['pirat', 'Kapelusz pirata'], ['diadem', 'Diadem klejnotów']] },
   { id: 'pet', name: 'Zwierzaki', items: [['smok', 'Mini smok'], ['duch', 'Duszek'], ['slime', 'Slime'], ['pszczola', 'Pszczółka'], ['aksolotl', 'Aksolotl'], ['kot', 'Kotek'], ['lisek', 'Lisek'], ['pingwin', 'Pingwin'], ['sowa', 'Sowa'], ['dron', 'Dron'], ['krolik', 'Królik'], ['nietoperz', 'Nietoperz'], ['meduza', 'Meduza'], ['kurczak', 'Kurczaczek'], ['zolw', 'Żółw'], ['feniks', 'Feniks'], ['ufo', 'Mini UFO'], ['voidbot', 'Void Bot'], ['piesek', 'Piesek'], ['rybka', 'Rybka w kuli'], ['dino', 'Dinozaur'], ['rakieta', 'Mini rakieta']] },
+  { id: 'back', name: 'Plecaki', items: [['plecak', 'Plecak podróżnika'], ['jetpack', 'Jetpack'], ['gitara', 'Gitara'], ['kolczan', 'Kołczan'], ['miecz', 'Kryształowy miecz'], ['tarcza', 'Tarcza gwiazdy']] },
+  { id: 'aura', name: 'Aury', items: [['ogien', 'Ognisty krąg'], ['lod', 'Lodowe kryształy'], ['runy', 'Krąg run'], ['pustka', 'Wir pustki'], ['kwiaty', 'Łąka'], ['prad', 'Burza']] },
   { id: 'nametag', name: 'Nicki', items: NAMETAGS },
   { id: 'emote', name: 'Emotki', items: EMOTE_NAMES },
-  { id: 'fx', name: 'Efekty', items: [['orbity', 'Orbity'], ['aura', 'Aura'], ['ogien', 'Pierścień ognia'], ['blyskawice', 'Błyskawice'], ['serca', 'Serduszka'], ['nuty', 'Nuty'], ['snieg', 'Śnieżyca'], ['liscie', 'Jesienne liście'], ['babelki', 'Bąbelki'], ['runy', 'Runy'], ['pyl', 'Gwiezdny pył'], ['tornado', 'Tornado'], ['krag', 'Magiczny krąg'], ['motylki', 'Motylki'], ['swietliki', 'Świetliki'], ['dziura', 'Czarna dziura'], ['platki', 'Płatki wiśni'], ['konfetti', 'Konfetti'], ['chmurka', 'Deszczowa chmurka'], ['fajerwerki', 'Fajerwerki'], ['dna', 'Spirala DNA'], ['gwiazdki', 'Gwiazdki nad głową'], ['iskry', 'Iskry'], ['kostki', 'Lewitujące kostki']] },
+  { id: 'fx', name: 'Efekty', items: [['orbity', 'Orbity'], ['aura', 'Aura'], ['ogien', 'Pierścień ognia'], ['blyskawice', 'Błyskawice'], ['serca', 'Serduszka'], ['nuty', 'Nuty'], ['snieg', 'Śnieżyca'], ['liscie', 'Jesienne liście'], ['babelki', 'Bąbelki'], ['runy', 'Runy'], ['pyl', 'Gwiezdny pył'], ['tornado', 'Tornado'], ['krag', 'Magiczny krąg'], ['motylki', 'Motylki'], ['swietliki', 'Świetliki'], ['dziura', 'Czarna dziura'], ['platki', 'Płatki wiśni'], ['konfetti', 'Konfetti'], ['chmurka', 'Deszczowa chmurka'], ['fajerwerki', 'Fajerwerki'], ['dna', 'Spirala DNA'], ['gwiazdki', 'Gwiazdki nad głową'], ['iskry', 'Iskry'], ['kostki', 'Lewitujące kostki'], ['slad_ogien', 'Ślad ognia'], ['slad_tecza', 'Tęczowy ślad'], ['slad_gwiazdy', 'Ślad gwiazd'], ['slad_platki', 'Ślad płatków'], ['slad_dym', 'Ślad dymu']] },
 ];
-const build = (cat, id) => cat === 'nametag' ? makeNametag(id) : cat === 'cape' ? (() => { const c = makeCape(); c.fn = CAPES.find(x => x[0] === id)[2]; return c; })() : cat === 'wings' ? makeWings(id) : cat === 'hat' ? makeHat(id) : cat === 'pet' ? makePet(id) : makeFx(id);
+const build = (cat, id) => cat === 'nametag' ? makeNametag(id) : cat === 'cape' ? (() => { const c = makeCape(); c.fn = CAPES.find(x => x[0] === id)[2]; return c; })() : cat === 'wings' ? makeWings(id) : cat === 'hat' ? makeHat(id) : cat === 'pet' ? makePet(id) : cat === 'back' ? makeBack(id) : cat === 'aura' ? makeAura(id) : makeFx(id);
 
 /* ---------------- scena ---------------- */
 function scene(canvasEl, w, h) {
@@ -785,7 +914,7 @@ function scene(canvasEl, w, h) {
   const pl = makePlayer(); const spin = new T.Group(); spin.add(pl.root); sc.add(spin);
   return { r, sc, cam, pl, spin, worn: {} };
 }
-const wear = (S, cat, id) => { if (cat === 'emote') { S.emote = id; if (S.prop) { S.spin.remove(S.prop.obj); S.prop = null; } if (id && PROPS[id]) { S.prop = PROPS[id](); S.spin.add(S.prop.obj); } return; } if (S.worn[cat]) { S.worn[cat].obj.parent.remove(S.worn[cat].obj); delete S.worn[cat]; } if (id) { const o = build(cat, id); S.worn[cat] = o; if (cat === 'hat') { o.obj.position.y -= 24; S.pl.head.add(o.obj); } else if (cat === 'cape' || cat === 'wings') S.pl.root.add(o.obj); else S.spin.add(o.obj); } };
+const wear = (S, cat, id) => { if (cat === 'emote') { S.emote = id; if (S.prop) { S.spin.remove(S.prop.obj); S.prop = null; } if (id && PROPS[id]) { S.prop = PROPS[id](); S.spin.add(S.prop.obj); } return; } if (S.worn[cat]) { S.worn[cat].obj.parent.remove(S.worn[cat].obj); delete S.worn[cat]; } if (id) { const o = build(cat, id); S.worn[cat] = o; if (cat === 'hat') { o.obj.position.y -= 24; S.pl.head.add(o.obj); } else if (cat === 'cape' || cat === 'wings' || cat === 'back') S.pl.root.add(o.obj); else S.spin.add(o.obj); } };
 const tick = (S, t, walk) => {
   const R0 = S.pl.root; R0.position.set(0, 0, 0); R0.rotation.order = 'XYZ'; R0.rotation.set(0, 0, 0);
   [S.pl.head, S.pl.armR, S.pl.armL, S.pl.legR, S.pl.legL].forEach(o => o.rotation.set(0, 0, 0));
@@ -794,21 +923,27 @@ const tick = (S, t, walk) => {
     if (walk > .01 && MOVE.has(S.emote) && S.emote !== 'hulajnoga') { const w = Math.sin(t * 6) * .6 * walk; S.pl.legR.rotation.x = w; S.pl.legL.rotation.x = -w; R0.position.y += Math.abs(Math.sin(t * 6)) * .6 * walk; }
     if (S.prop) S.prop.update(t, walk);
     if (S.emote === 'hulajnoga') { R0.rotation.z = Math.sin(t * 1.3) * .03 * (1 + walk); S.spin.position.z = 0; }
-    Object.values(S.worn).forEach(o => o.update && o.update(t, walk * .6)); return; }
+    Object.values(S.worn).forEach(o => o.update && o.update(t, walk * .6)); petReact(S, t, true); return; }
   const sw = Math.sin(t * 6) * .6 * walk;
   S.pl.legR.rotation.x = sw; S.pl.legL.rotation.x = -sw; S.pl.armR.rotation.x = -sw; S.pl.armL.rotation.x = sw;
   S.pl.armR.rotation.z = .05 + Math.sin(t * 1.3) * .03; S.pl.armL.rotation.z = -.05 - Math.sin(t * 1.3) * .03;
   S.pl.head.rotation.y = Math.sin(t * .6) * .15;
   Object.values(S.worn).forEach(o => o.update && o.update(t, walk));
 };
+// Zwierzak reaguje na emotkę: skacze z radości i krąży wokół (to samo robi mod – CosmeticDraw.petReact)
+function petReact(S, t, on) {
+  const P = S.worn.pet; if (!P || !on) return;
+  const b = P.obj.position.clone(), a = t * 2.6, c = Math.cos(a), s2 = Math.sin(a);
+  P.obj.position.set(c * b.x + s2 * b.z, b.y + Math.abs(Math.sin(t * 9)) * 3.5, -s2 * b.x + c * b.z);
+}
 
 /* ---------------- podglądy 3D (ekran główny i kosmetyki) ---------------- */
 const VALID = (c, id) => !!(id && CATS.find(x => x.id === c)?.items.some(i => i[0] === id));
-const equip = { cape: null, wings: null, hat: null, pet: null, fx: null, nametag: null, emote: null };
+const equip = { cape: null, wings: null, hat: null, pet: null, fx: null, back: null, aura: null, nametag: null, emote: null };
 const saved = INIT.cosmetics || {};
 if (Object.values(saved).some(Boolean)) { for (const c of Object.keys(equip)) if (c !== 'emote' && VALID(c, saved[c])) equip[c] = saved[c]; }
 else equip.cape = 'pustka';
-const changed = () => { try { INIT.onChange && INIT.onChange({ cosmetics: { cape: equip.cape, wings: equip.wings, hat: equip.hat, pet: equip.pet, fx: equip.fx, nametag: equip.nametag }, slots: slots.flat() }); } catch (e) { console.warn(e); } };
+const changed = () => { try { INIT.onChange && INIT.onChange({ cosmetics: { cape: equip.cape, wings: equip.wings, hat: equip.hat, pet: equip.pet, fx: equip.fx, back: equip.back, aura: equip.aura, nametag: equip.nametag }, slots: slots.flat() }); } catch (e) { console.warn(e); } };
 const viewers = [];
 function viewer(el, w, h, cam, look, startYaw) {
   const S = scene(el, w, h); S.cam.position.set(...cam); S.cam.lookAt(...look);
@@ -833,7 +968,7 @@ const thumbCache = {};
 function thumb(cat, id) {
   const key = cat + ':' + id; if (thumbCache[key]) return thumbCache[key];
   const s = thumbR; wear(s, 'emote', null); Object.keys(s.worn).forEach(c => wear(s, c, null)); wear(s, cat, id);
-  const views = { cape: [[0, 16, -70], [0, 16, 0], PI], wings: [[22, 22, -86], [0, 20, 0], 0], hat: [[14, 32, 38], [0, 31, 0], 0], pet: [[30, 30, 26], [11, 26, -3], 0], fx: [[0, 20, 100], [0, 18, 0], .5], emote: [[0, 20, 92], [0, 18, 0], .45] };
+  const views = { cape: [[0, 16, -70], [0, 16, 0], PI], wings: [[22, 22, -86], [0, 20, 0], 0], hat: [[14, 32, 38], [0, 31, 0], 0], pet: [[30, 30, 26], [11, 26, -3], 0], back: [[-30, 26, -60], [0, 18, -4], 0], aura: [[0, 40, 72], [0, 8, 0], 0], fx: [[0, 20, 100], [0, 18, 0], .5], emote: [[0, 20, 92], [0, 18, 0], .45] };
   const [p, l, ry] = views[cat]; s.cam.position.set(...p); s.cam.lookAt(...l); s.spin.rotation.y = ry;
   for (let i = 0; i < 40; i++) tick(s, (cat === 'emote' ? .35 : 1.3) + i * .016, 0);
   s.r.render(s.sc, s.cam);
@@ -856,7 +991,7 @@ function renderChips() {
   if (sumEl) sumEl.textContent = on.map(c => nameOf(c.id)).join(' · ') || 'bez kosmetyków';
 }
 tabsEl.addEventListener('click', e => { const b = e.target.closest('.ct'); if (!b) return; cur = b.dataset.c; renderTabs(); renderGrid(); });
-gridEl.addEventListener('click', e => { const b = e.target.closest('.it'); if (!b) return; const id = b.dataset.id; if (cur === 'emote') { setWear('emote', id); vKos.idle = 0; renderGrid(); renderChips(); return; } setWear(cur, equip[cur] === id ? null : id); vKos.idle = 0; renderGrid(); renderChips(); });
+gridEl.addEventListener('click', e => { const b = e.target.closest('.it'); if (!b) return; const id = b.dataset.id; if (cur === 'emote') { setWear('emote', id); vKos.idle = 0; renderGrid(); renderChips(); return; } const wasOn = equip[cur] === id; setWear(cur, wasOn ? null : id); if (window.voidSfx) voidSfx.equip(!wasOn); vKos.idle = 0; renderGrid(); renderChips(); });
 chipsEl.addEventListener('click', e => { const c = e.target.closest('.wchip'); if (!c) return; setWear(c.dataset.c, null); renderGrid(); renderChips(); });
 renderTabs(); renderGrid(); renderChips();
 
@@ -927,7 +1062,7 @@ function gkRender() {
 }
 if (gkGrid) {
   gkChips.addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; gCur = c.dataset.c; gkRender(); if (window.voidSfx) voidSfx.nav(); });
-  gkGrid.addEventListener('click', e => { const b = e.target.closest('.gki'); if (!b) return; const id = b.dataset.id; setWear(gCur, gCur === 'emote' ? id : (equip[gCur] === id ? null : id)); if (vGui) vGui.idle = 0; gkRender(); renderGrid(); renderChips(); gkSave.classList.add('on'); clearTimeout(saveT); saveT = setTimeout(() => gkSave.classList.remove('on'), 1600); if (window.voidSfx) { document.body.classList.add('sfx'); voidSfx.click(); } });
+  gkGrid.addEventListener('click', e => { const b = e.target.closest('.gki'); if (!b) return; const id = b.dataset.id; setWear(gCur, gCur === 'emote' ? id : (equip[gCur] === id ? null : id)); if (vGui) vGui.idle = 0; gkRender(); renderGrid(); renderChips(); gkSave.classList.add('on'); clearTimeout(saveT); saveT = setTimeout(() => gkSave.classList.remove('on'), 1600); if (window.voidSfx) voidSfx.equip(gCur === 'emote' || equip[gCur] === id); });
   gkRender();
 }
 const _rc = renderChips; renderChips = function () { _rc(); if (gkGrid) gkRender(); };

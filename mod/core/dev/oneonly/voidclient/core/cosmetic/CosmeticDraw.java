@@ -35,7 +35,8 @@ public final class CosmeticDraw {
         String[] cats = Cosmetics.CATS3D;
         for (int i = 0; i < cats.length; i++) {
             CosmeticModel m = CosmeticModel.get(cats[i], worn[i]);
-            if (m != null) draw(m, pose, sink, null);
+            if (m == null) continue;
+            draw(m, pose, sink, null, "pet".equals(cats[i]) ? petReact(e != null, pose) : null);
         }
     }
 
@@ -105,11 +106,27 @@ public final class CosmeticDraw {
         Batch(String tex, int mode) { this.tex = tex; this.mode = mode; }
     }
 
-    static void draw(CosmeticModel m, Pose pose, MeshSink sink, Emotes.Playing emote) {
+    /**
+     * Zwierzak reaguje na właściciela: przy emotce skacze z radości i krąży wokół,
+     * przy kucaniu siada niżej, obok nogi. Null – zwykły lot.
+     */
+    static float[] petReact(boolean emote, Pose p) {
+        if (emote) {
+            float t = p.age;
+            return mul(rotY(t * 2.6f), trans(0, Math.abs((float) Math.sin(t * 9)) * 3.5f, 0));
+        }
+        if (p.sneaking) return trans(-2, -7, 2);
+        return null;
+    }
+
+    static void draw(CosmeticModel m, Pose pose, MeshSink sink, Emotes.Playing emote) { draw(m, pose, sink, emote, null); }
+
+    static void draw(CosmeticModel m, Pose pose, MeshSink sink, Emotes.Playing emote, float[] extra) {
         float t = emote != null ? emote.time() - 1f : pose.age;
         float pos = (t * CosmeticModel.FPS) % CosmeticModel.FRAMES;
         int fi = (int) pos;
         float[] anchor = anchorMatrix(emote != null ? "spin" : m.anchor, pose);
+        if (extra != null) anchor = mul(anchor, extra);
         float[][] world = new float[m.nodes.length][];
         boolean[] vis = new boolean[m.nodes.length];
         Map<String, Batch> batches = new HashMap<>();

@@ -38,6 +38,7 @@ public final class GuiController {
         LOOK("Wygląd", "Niebo, celownik, widok i efekty", new int[]{0b00100, 0b01110, 0b11111, 0b01110, 0b00100}),
         WAYPOINTS("Waypointy", "Znaczniki w świecie", new int[]{0b01110, 0b11011, 0b01110, 0b00100, 0b00100}),
         AUTOTEXT("AutoText", "Wiadomości pod klawiszami", new int[]{0b11111, 0b10001, 0b11111, 0b01000, 0b10000}),
+        CALC("Kalkulator", "Liczenie, stacki i koordynaty Netheru", new int[]{0b11111, 0b10001, 0b11111, 0b10101, 0b11111}),
         FRIENDS("Znajomi", "Czat ze znajomymi z Void Client", new int[]{0b01010, 0b01010, 0b00000, 0b11011, 0b11011}),
         OPTIONS("Ustawienia", "Klawisze, kolory, FPS i skin", new int[]{0b10101, 0b01110, 0b11011, 0b01110, 0b10101});
 
@@ -555,6 +556,7 @@ public final class GuiController {
             case AUTOTEXT: contentH = renderAutoText(g, mx, my, cx, top - sc, cw, top, top + ch); break;
             case WAYPOINTS: contentH = renderWaypoints(g, mx, my, cx, top - sc, cw, top, top + ch); break;
             case FRIENDS: contentH = renderFriends(g, mx, my, cx, cw, top, top + ch); break;
+            case CALC: contentH = renderCalc(g, mx, my, cx, top - sc, cw, top, top + ch); break;
             case LOOK:
                 if (lookSub == 1) contentH = renderCosmetics(g, mx, my, cx, top - sc, cw, top, top + ch);
                 else if (lookSub == 2) contentH = renderSky(g, mx, my, cx, top - sc, cw, top, top + ch);
@@ -578,6 +580,7 @@ public final class GuiController {
 
         // ── podpowiedź pod panelem ──
         String tip = tab == Tab.AUTOTEXT ? "Kliknij pole i wpisz tekst. Klawisz: Sterowanie → Void Client."
+                : tab == Tab.CALC ? "Pisz od razu: 64*27, 1000/64, sqrt(2), 5k · Enter – zapamiętaj wynik"
                 : tab == Tab.FRIENDS ? "Kliknij znajomego, potem pole na dole i pisz · Enter – wyślij"
                 : tab == Tab.WAYPOINTS ? "Kliknij waypoint, żeby go edytować · B w grze – nowy waypoint"
                 : tab == Tab.LOOK && lookSub == 1 ? "Kliknij, żeby założyć albo zdjąć – zapisuje się na koncie (F5 – zobacz siebie)"
@@ -626,6 +629,7 @@ public final class GuiController {
         lastTab = t;
         chatTyping = false;
         if (t == Tab.FRIENDS) FriendChat.refreshSoon();
+        if (t == Tab.CALC) chatTyping = false;
         scroll = 0;
         filter = 0;
         anims.put("scroll", 0f);
@@ -731,6 +735,23 @@ public final class GuiController {
                 pxl += pw + 4;
             }
             yy += 20;
+        }
+        if (m == Modules.ARMOR) {
+            text(g, "Wytrzymałość", ix, yy + 2, MUTED, false);
+            yy += 12;
+            int pxl = ix;
+            for (int i = 0; i < Modules.Armor.STYLES.length; i++) {
+                final int idx = i;
+                String lbl = Modules.Armor.STYLES[i];
+                int pw = tw(g, lbl) + 12;
+                boolean on = Modules.ARMOR.style == i;
+                round(g, pxl, yy, pxl + pw, yy + 14, 5, a(on ? 0xFFF3F0FA : 0x10FFFFFF));
+                text(g, lbl, pxl + 6, yy + 3, on ? 0xFF120E1C : MUTED, false);
+                hits.add(new Hit(pxl, yy, pxl + pw, yy + 14, () -> { Modules.ARMOR.style = idx; Config.save(); }, null));
+                pxl += pw + 4;
+            }
+            yy += 20;
+            yy = settingToggle(g, mx, my, ix, yy, iw, "Ostrzeżenie poniżej 10%", Modules.ARMOR.warn, () -> { Modules.ARMOR.warn = !Modules.ARMOR.warn; Config.save(); });
         }
         if (m == Modules.REPLAY) {
             int st = dev.oneonly.voidclient.core.Replay.state();
@@ -959,6 +980,30 @@ public final class GuiController {
                 Modules.CROSSHAIR::toggle, clipTop, clipBottom, "Zastępuje celownik z gry");
         optionRow(g, mx, my, x, ry + (h + gap) * row, w, h, row++, "Kształt", Look.SHAPES[Look.shape],
                 () -> Look.shape = (Look.shape + 1) % Look.SHAPES.length, clipTop, clipBottom, null);
+        if (Look.shape == Look.CUSTOM) {
+            // edytor: siatka 15×15, klik zapala/gasi piksel (z symetrią od razu w 8 miejscach)
+            int cs = 7, gw = Look.N * cs, gx = x + 4, gy = ry + (h + gap) * row;
+            round(g, gx - 3, gy - 3, gx + gw + 3, gy + gw + 3, 5, a(0xFF0B0617));
+            int m = Look.N / 2;
+            for (int py = 0; py < Look.N; py++) for (int px = 0; px < Look.N; px++) {
+                int x1 = gx + px * cs, y1 = gy + py * cs;
+                boolean on = Look.pixels[py * Look.N + px];
+                boolean hov = mx >= x1 && mx < x1 + cs && my >= y1 && my < y1 + cs;
+                int base = (px == m || py == m) ? 0xFF1C1430 : 0xFF151024;
+                g.fill(x1, y1, x1 + cs - 1, y1 + cs - 1, a(on ? Look.crossColor() : hov ? 0xFF3A2D5C : base));
+                final int fx = px, fy = py;
+                if (y1 >= clipTop && y1 + cs <= clipBottom) hits.add(new Hit(x1, y1, x1 + cs, y1 + cs, () -> Look.togglePixel(fx, fy), null));
+            }
+            int bx2 = gx + gw + 12, bw2 = w - (bx2 - x);
+            int by2 = gy;
+            optionRow(g, mx, my, bx2, by2, bw2, h, row, "Symetria", Look.mirror ? "Tak" : "Nie", () -> Look.mirror = !Look.mirror, clipTop, clipBottom, "Klik rysuje od razu w 8 miejscach – celownik wychodzi równy");
+            optionRow(g, mx, my, bx2, by2 + h + gap, bw2, h, row, "Od nowa", "Wyczyść", () -> java.util.Arrays.fill(Look.pixels, false), clipTop, clipBottom, null);
+            optionRow(g, mx, my, bx2, by2 + (h + gap) * 2, bw2, h, row, "Domyślny", "Przywróć", Look::resetPixels, clipTop, clipBottom, null);
+            // podgląd w prawdziwym rozmiarze
+            text(g, "Tak wygląda w grze:", bx2 + 2, by2 + (h + gap) * 3 + 4, MUTED, false);
+            Look.draw(g, bx2 + 100, by2 + (h + gap) * 3 + 8, Look.crossColor());
+            ry = gy + gw + 10 - (h + gap) * row; // dalsze wiersze pod siatką
+        }
         optionRow(g, mx, my, x, ry + (h + gap) * row, w, h, row++, "Kolor", Look.COLOR_NAMES[Look.color],
                 () -> Look.color = (Look.color + 1) % Look.COLOR_NAMES.length, clipTop, clipBottom, null);
         optionRow(g, mx, my, x, ry + (h + gap) * row, w, h, row++, "Rozmiar", Integer.toString(Look.size),
@@ -1650,6 +1695,92 @@ public final class GuiController {
         return true;
     }
 
+    // ───────────── Kalkulator ─────────────
+
+    private static String calcInput = "";
+    private static final java.util.ArrayList<String> calcHistory = new java.util.ArrayList<>();
+
+    private void calcEnter() {
+        double v = dev.oneonly.voidclient.core.Calc.eval(calcInput);
+        if (Double.isNaN(v)) return;
+        calcHistory.add(0, calcInput + " = " + dev.oneonly.voidclient.core.Calc.fmt(v));
+        while (calcHistory.size() > 6) calcHistory.remove(calcHistory.size() - 1);
+        calcInput = dev.oneonly.voidclient.core.Calc.fmt(v).replace(" ", "");
+    }
+
+    private int renderCalc(Gfx g, int mx, int my, int x, int y, int w, int clipTop, int clipBottom) {
+        int y0 = y;
+        // wyświetlacz
+        round(g, x, y, x + w, y + 46, 8, a(0xFF0F0B18));
+        roundOutline(g, x, y, x + w, y + 46, 8, a(Theme.accent(160)));
+        String in = calcInput.isEmpty() ? "Pisz działanie…" : calcInput;
+        boolean blink = (System.currentTimeMillis() / 500) % 2 == 0;
+        text(g, in + (calcInput.isEmpty() || !blink ? "" : "|"), x + 10, y + 8, calcInput.isEmpty() ? DIM : MUTED, false);
+        double v = dev.oneonly.voidclient.core.Calc.eval(calcInput);
+        String res = Double.isNaN(v) ? (calcInput.isEmpty() ? "0" : "…") : "= " + dev.oneonly.voidclient.core.Calc.fmt(v);
+        bold(g, res, x + w - 10 - tw(g, res), y + 28, TEXT);
+        y += 54;
+        // przyciski
+        String[][] keys = {{"7", "8", "9", "/", "C"}, {"4", "5", "6", "*", "←"}, {"1", "2", "3", "-", "("}, {"0", ",", "^", "+", ")"}};
+        int kw = (Math.min(w, 220) - 4 * 4) / 5, kh = 18;
+        for (int r = 0; r < keys.length; r++) for (int c = 0; c < 5; c++) {
+            String k = keys[r][c];
+            int kx = x + c * (kw + 4), ky = y + r * (kh + 4);
+            boolean hov = mx >= kx && mx < kx + kw && my >= ky && my < ky + kh;
+            boolean op = "/*-+^()".contains(k) || k.equals("C") || k.equals("←");
+            round(g, kx, ky, kx + kw, ky + kh, 5, a(hov ? CARD_HOVER : op ? 0xFF221A38 : CARD));
+            text(g, k, kx + (kw - tw(g, k)) / 2, ky + 5, op ? Theme.accent() : TEXT, false);
+            hits.add(new Hit(kx, ky, kx + kw, ky + kh, () -> {
+                if (k.equals("C")) calcInput = "";
+                else if (k.equals("←")) { if (!calcInput.isEmpty()) calcInput = calcInput.substring(0, calcInput.length() - 1); }
+                else if (calcInput.length() < 60) calcInput += k;
+            }, null));
+        }
+        int ex = x + Math.min(w, 220) + 4, exr = Math.min(x + w, ex + kw * 2);
+        round(g, ex, y, exr, y + 4 * (kh + 4) - 4, 5, a(Double.isNaN(v) ? CARD : Theme.accent(220)));
+        text(g, "=", ex + (exr - ex - tw(g, "=")) / 2, y + 2 * (kh + 4) - 6, 0xFFFFFFFF, false);
+        hits.add(new Hit(ex, y, exr, y + 4 * (kh + 4) - 4, this::calcEnter, "Enter – zapamiętaj wynik"));
+        y += 4 * (kh + 4) + 6;
+        // przeliczniki Minecrafta
+        int col = (w - 8) / 2;
+        long n = Double.isNaN(v) ? 0 : Math.max(0, Math.round(v));
+        String[][] info = {
+                {"Stacki (64)", dev.oneonly.voidclient.core.Calc.stacks(n, 64)},
+                {"Stacki (16 – perły, śnieżki)", dev.oneonly.voidclient.core.Calc.stacks(n, 16)},
+                {"Shulkery (1728)", n == 0 ? "0" : dev.oneonly.voidclient.core.Calc.fmt(n / 1728.0)},
+                {"Podwójna skrzynia (3456)", n == 0 ? "0" : dev.oneonly.voidclient.core.Calc.fmt(n / 3456.0)}};
+        for (int i = 0; i < info.length; i++) {
+            int bx = x + (i % 2) * (col + 8), by = y + (i / 2) * 30;
+            round(g, bx, by, bx + col, by + 26, 6, a(CARD));
+            text(g, info[i][0], bx + 7, by + 4, DIM, false);
+            text(g, ellipsis(g, info[i][1], col - 14), bx + 7, by + 15, TEXT, false);
+        }
+        y += 64;
+        Game gm = VoidCore.game();
+        if (gm.hasPlayer()) {
+            boolean nether = gm.dimension() != null && gm.dimension().contains("nether");
+            int px = gm.x(), pz = gm.z();
+            String here = "Tu: " + px + ", " + pz;
+            String there = nether ? "Overworld: " + px * 8 + ", " + pz * 8 : "Nether: " + Math.floorDiv(px, 8) + ", " + Math.floorDiv(pz, 8);
+            round(g, x, y, x + w, y + 26, 6, a(CARD));
+            text(g, "Portal – koordynaty " + (nether ? "z Netheru" : "w Netherze"), x + 7, y + 4, DIM, false);
+            text(g, here + "   →   " + there, x + 7, y + 15, TEXT, false);
+            y += 32;
+        }
+        if (!calcHistory.isEmpty()) {
+            text(g, "Ostatnie", x, y + 2, MUTED, false);
+            y += 13;
+            for (String h : calcHistory) {
+                final String val = h.substring(h.lastIndexOf("= ") + 2).replace(" ", "");
+                boolean hov = mx >= x && mx < x + w && my >= y && my < y + 12;
+                text(g, ellipsis(g, h, w), x + 2, y + 2, hov ? TEXT : DIM, false);
+                hits.add(new Hit(x, y, x + w, y + 12, () -> calcInput = val, "Kliknij, żeby użyć wyniku"));
+                y += 12;
+            }
+        }
+        return y - y0 + 6;
+    }
+
     // ───────────── Znajomi: czat (FriendChat) ─────────────
 
     private boolean chatTyping;
@@ -2114,6 +2245,10 @@ public final class GuiController {
         if (wheelOnly) return true;
         if (dialog) return dialogChar(codepoint);
         if (binding != null) return true;
+        if (tab == Tab.CALC && binding == null && editingWp == null) {
+            if (codepoint >= 32 && codepoint != 127 && calcInput.length() < 60) calcInput += new String(Character.toChars(codepoint));
+            return true;
+        }
         if (chatTyping) {
             if (codepoint < 32 || codepoint == 127) return true;
             if (chatInput.length() < FriendChat.MAX) chatInput += new String(Character.toChars(codepoint));
@@ -2172,6 +2307,13 @@ public final class GuiController {
             if (key == 256) binding = null;                                 // Esc – anuluj
             else if (key == 259 || key == 261) setBinding(Keybinds.NONE);    // Backspace / Delete – usuń
             else setBinding(key);
+            return true;
+        }
+        if (tab == Tab.CALC && editingWp == null && (key == 259 || key == 257 || key == 335 || key == 261 || (key == 86 && (modifiers & 2) != 0))) {
+            if (key == 259 && !calcInput.isEmpty()) calcInput = (modifiers & 2) != 0 ? "" : calcInput.substring(0, calcInput.length() - 1);
+            else if (key == 261) calcInput = "";
+            else if (key == 86) { try { String c = VoidCore.game().clipboard(); if (c != null) calcInput = (calcInput + c.trim()).substring(0, Math.min(60, (calcInput + c.trim()).length())); } catch (Throwable ignored) {} }
+            else calcEnter();
             return true;
         }
         if (chatTyping) {

@@ -285,7 +285,7 @@ public final class MojangGame implements Game {
         return out;
     }
 
-    @Override public boolean outlineSupported() { return false; }
+    @Override public boolean outlineSupported() { return true; }
 
     @Override
     public java.util.List<java.util.UUID> tabUuids() {

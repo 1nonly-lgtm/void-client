@@ -71,7 +71,7 @@
         <div class="crash hidden" id="crashBox" role="alert">
           <div class="crash-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 2 21h20L12 3zM12 10v5M12 18h.01"/></svg></div>
           <div class="crash-body"><b id="crashTitle">Gra się wysypała</b><span id="crashText"></span>
-            <div class="crash-actions"><button type="button" class="primary hidden" id="crashFix">Wyłącz ten mod i uruchom</button><button type="button" class="ghost" id="crashClose">Zamknij</button></div>
+            <div class="crash-actions"><button type="button" class="primary hidden" id="crashFix">Wyłącz ten mod i uruchom</button><button type="button" class="ghost" id="crashDoctor">Lekarz gry</button><button type="button" class="ghost" id="crashClose">Zamknij</button></div>
           </div>
         </div>
       </div>
@@ -124,6 +124,8 @@
       <div class="vbar"><span class="vtip">Przeciągnij, żeby obrócić</span><button type="button" class="vbtn" id="walkBtn">Idź</button></div>
       <div class="worn"><span class="wl2">Założone</span><div id="cworn"></div></div>
       <div class="skin-actions" id="skinActions">
+        <label class="sr" for="statusIn">Status nad głową</label>
+        <input id="statusIn" type="text" maxlength="24" placeholder="Status nad głową, np. AFK" autocomplete="off" title="Widzą go gracze Void obok Twojego nicku">
         <label class="sr" for="skinModel">Model skina</label>
         <select id="skinModel">
           <option value="classic">Model: klasyczny</option>
@@ -220,6 +222,8 @@
         <div class="opt a toggle-row sub"><div><b>Adres serwera w statusie</b><small>Np. „Serwer: mc.hypixel.net”</small></div><button type="button" class="switch" data-key="discordServer" aria-label="Adres serwera w statusie"></button></div>
         <div class="opt a toggle-row sub"><div><b>FPS w statusie</b><small>Np. „… · 240 FPS”</small></div><button type="button" class="switch" data-key="discordFps" aria-label="FPS w statusie"></button></div>
         <div class="opt a"><div><b>Dźwięki launchera</b><small>Kliknięcia, przełączniki i dźwięk startu gry</small></div><button type="button" class="switch" data-key="sounds" aria-label="Dźwięki launchera"></button></div>
+        <div class="opt a col2"><div><b>Rodzaj dźwięków <i class="nw2">nowe</i></b><small id="soundInfo">Minecraft: kliknięcie przycisku, XP przy kosmetykach, wieśniak przy błędzie – z plików gry na Twoim dysku</small></div>
+          <div class="pills seg" data-key="soundStyle"><button type="button" data-val="mc">Minecraft</button><button type="button" data-val="void">Void (stare)</button></div></div>
         <div class="opt a"><div><b>Animacje w launcherze</b><small>Wyłącz na słabszym komputerze</small></div><button type="button" class="switch" data-key="animations" aria-label="Animacje w launcherze"></button></div>
         <div class="opt a col2"><div><b>Kilka gier naraz <i class="nw2">nowe</i></b><small>Przycisk „Kolejna gra” przy działającej grze. Konto zmienisz w grze (Account Switcher) – też na non-premium</small></div><button type="button" class="switch" data-key="multiGame" aria-label="Kilka gier naraz"></button></div>
         <div class="opt a col2"><div><b>Klipy – ostatnie 30 sekund <i class="nw2">nowe</i></b><small>F8 w grze zapisuje to, co właśnie się stało (plik .webm w folderze clips – wrzucisz go prosto na Discorda). Launcher nagrywa okno gry w tle, więc zostaje w zasobniku</small></div><button type="button" class="switch" data-key="clips" aria-label="Klipy – ostatnie 30 sekund"></button></div>
@@ -241,6 +245,7 @@
       </div>
       <div class="actions a">
         <button type="button" class="ghost beta-only hidden" id="importBtn">Przenieś ustawienia ze zwykłego launchera</button>
+        <button type="button" class="ghost" id="doctorBtn">🩺 Lekarz gry</button>
         <button type="button" class="ghost" id="folderBtn">Otwórz folder profilu</button>
         <button type="button" class="ghost" id="logoutBtn">Wyloguj konto</button>
         <span class="spacer"></span>
@@ -278,6 +283,12 @@
       <button type="submit" class="primary" id="pdSave">Zapisz</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="doctorDlg" class="doctor" aria-labelledby="doctorTitle">
+  <div class="doc-head"><div><h2 id="doctorTitle">🩺 Lekarz gry</h2><small id="doctorSub"></small></div><span class="doc-sum" id="doctorSum"></span></div>
+  <div class="doc-list" id="doctorList"></div>
+  <div class="dlg-actions"><span class="spacer"></span><button type="button" class="ghost" id="doctorAgain">Sprawdź jeszcze raz</button><button type="button" class="primary" id="doctorClose">Gotowe</button></div>
 </dialog>
 
 <div class="whatsnew" id="whatsNew" role="dialog" aria-modal="true" aria-labelledby="wnTitle" hidden>

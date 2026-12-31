@@ -285,6 +285,8 @@ body:not(.anim) .it { animation: none; opacity: 1; transform: none; }
 .wchip em { font-style: normal; color: var(--acc3); font-size: 14px; line-height: 1; }
 .skin-actions { position: absolute; left: 0; right: 0; top: 0; display: flex; gap: 8px; justify-content: flex-end; }
 .skin-actions select { height: 34px; font-size: 12px; }
+.skin-actions #statusIn { height: 34px; width: 190px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--line2); background: rgba(16, 9, 31, .7); color: inherit; font: inherit; font-size: 12px; outline: none; margin-right: auto; }
+.skin-actions #statusIn:focus { border-color: var(--acc2); }
 .skin-actions .ghost { height: 34px; }
 
 /* ───────── MODY / ZNAJOMI ───────── */
@@ -458,7 +460,7 @@ body.dragging .drop-overlay { display: grid; }
 .chat-head span { font-size: 12px; color: var(--mut); }
 .chat-x { width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--line2); background: transparent; color: var(--acc3); font-size: 18px; }
 .chat-msgs { flex: 1; min-height: 0; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 6px; }
-.msg { max-width: 80%; align-self: flex-start; animation: up .25s var(--ease) both; }
+.msg { max-width: 80%; align-self: flex-start; animation: docIn .25s var(--ease) both; }
 .msg p { margin: 0; padding: 8px 12px; border-radius: 14px 14px 14px 4px; background: rgba(255, 255, 255, .07); border: 1px solid var(--line); font-size: 13px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
 .msg time { display: block; margin: 2px 6px 0; font-size: 10px; color: var(--mut); }
 .msg.mine { align-self: flex-end; text-align: right; }
@@ -468,3 +470,28 @@ body.dragging .drop-overlay { display: grid; }
 .chat-in input { flex: 1; min-width: 0; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line2); background: rgba(255, 255, 255, .04); color: inherit; font: inherit; font-size: 13px; outline: none; }
 .chat-in input:focus { border-color: var(--acc2); }
 .chat-tip { padding: 0 14px 10px; font-size: 11px; color: var(--mut); }
+
+/* Lekarz gry */
+dialog.doctor { width: min(620px, 92vw); max-height: 82vh; display: flex; flex-direction: column; gap: 12px; }
+dialog.doctor:not([open]) { display: none; }
+.doc-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.doc-head h2 { margin: 0; font-size: 18px; }
+.doc-head small { color: var(--mut); font-size: 12px; }
+.doc-sum { padding: 5px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.doc-sum.ok { background: rgba(134, 239, 172, .14); color: #86efac; }
+.doc-sum.warn { background: rgba(253, 224, 71, .14); color: #fde047; }
+.doc-sum.bad { background: rgba(248, 113, 113, .16); color: #fca5a5; }
+.doc-list { overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; min-height: 120px; }
+.doc-wait { margin: auto; color: var(--mut); font-size: 13px; animation: pulse 1.2s ease-in-out infinite; }
+.doc { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .035); border: 1px solid var(--line); animation: docIn .3s var(--ease) both; }
+@keyframes docIn { from { opacity: 0; transform: translateY(6px); } }
+.doc > i { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 12px; }
+.doc.ok > i { background: rgba(134, 239, 172, .16); color: #86efac; }
+.doc.warn > i { background: rgba(253, 224, 71, .16); color: #fde047; }
+.doc.bad { border-color: rgba(248, 113, 113, .35); }
+.doc.bad > i { background: rgba(248, 113, 113, .18); color: #fca5a5; }
+.doc > div { flex: 1; min-width: 0; }
+.doc b { display: block; font-size: 13px; }
+.doc small { display: block; color: var(--mut); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+.doc button { flex: none; height: 32px; padding: 0 12px; white-space: nowrap; }
+@keyframes pulse { 50% { opacity: .45; } }

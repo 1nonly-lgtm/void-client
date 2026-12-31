@@ -104,6 +104,9 @@ public abstract class HudModule extends Module {
 
         protected abstract String value(Game game);
 
+        /** Kolor wartości (np. TPS: zielony/żółty/czerwony). */
+        protected int valueColor() { return 0xFFFFFFFF; }
+
         @Override
         public int width(Gfx g) { return g.width(label()) + g.width(cached) + 8; }
 
@@ -116,7 +119,7 @@ public abstract class HudModule extends Module {
             box(g, width(g), 14);
             String l = label();
             g.text(l, x + 4, y + 3, Theme.accent(), Theme.textShadow);
-            g.text(cached, x + 4 + g.width(l), y + 3, 0xFFFFFFFF, Theme.textShadow);
+            g.text(cached, x + 4 + g.width(l), y + 3, valueColor(), Theme.textShadow);
         }
     }
 }

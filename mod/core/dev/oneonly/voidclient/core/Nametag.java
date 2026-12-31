@@ -35,6 +35,9 @@ public final class Nametag {
 
     public static boolean gradientFor(UUID id) { return style(id) != null; }
 
+    /** Własny status gracza nad głową (kosmetyk) albo null. */
+    public static String status(UUID id) { return Cosmetics.status(id); }
+
     /** Stary podpis (własny nick w kolorze akcentu). */
     public static int color(int i, int n) { return color("void", i, n, System.currentTimeMillis()); }
 

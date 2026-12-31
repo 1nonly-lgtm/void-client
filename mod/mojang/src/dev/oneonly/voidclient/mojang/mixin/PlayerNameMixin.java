@@ -34,6 +34,12 @@ public abstract class PlayerNameMixin {
                 name = out;
                 cir.setReturnValue(name);
             }
+            // własny status nad głową (kosmetyk „status”, np. „AFK”, „szukam drużyny”)
+            String status = dev.oneonly.voidclient.core.Nametag.status(id);
+            if (status != null) {
+                name = name.copy().append(Component.literal("  " + status).withStyle(ChatFormatting.GRAY));
+                cir.setReturnValue(name);
+            }
             if (VoidNet.isVoid(id)) {
                 cir.setReturnValue(Component.literal(VoidNet.ICON + " ").withStyle(ChatFormatting.WHITE).append(name));
             }
