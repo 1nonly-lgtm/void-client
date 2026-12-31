@@ -53,6 +53,9 @@ public final class Modules {
     public static final Mining MINING = add(new Mining());
     public static final Simple SATURATION = add(new Simple("saturation", "Nasycenie", "Złota obwódka na pasku głodu – ile jeszcze nie zgłodniejesz", true));
     public static final Simple NAMETAG = add(new Simple("nametag", "Własny nick nad głową", "Twój nick widoczny w F5 – z gradientem w kolorze akcentu", true));
+    public static final Simple CAPE3D = add(new Simple("cape3d", "Falująca peleryna", "Peleryny Void falują jak materiał i mają grubość (widzisz to Ty)", true));
+    public static final Simple HEARTS = add(new Simple("hearts", "Animowane serca", "Serca pękają przy obrażeniach, iskrzą przy leczeniu i biją, gdy masz mało życia", true));
+    public static final Simple PAUSE_MENU = add(new Simple("pausemenu", "Menu pauzy Void", "Fioletowa mgła, gwiazdy, logo i świecące przyciski w menu pod Esc", true));
     public static final Simple VOID_ICON = add(new Simple("voidicon", "Ikonka Void przy nicku", "Logo Void przy graczach, którzy też używają Void Client", true));
 
     private Modules() {}
@@ -380,7 +383,7 @@ public final class Modules {
         /** Prostokąty przycisków: poprzedni, pauza/graj, następny – {x1, y1, x2, y2}. */
         public final int[][] buttons = new int[3][4];
 
-        SpotifyHud() { super("spotify", "Spotify", "Co teraz gra: okładka, tytuł i przyciski – klikasz myszką przy otwartym czacie", true, 4, 140); }
+        SpotifyHud() { super("spotify", "Muzyka", "Spotify, YouTube Music, YouTube, SoundCloud… – okładka, tytuł i przyciski (klikasz przy otwartym czacie)", true, 4, 140); }
 
         @Override public int width(Gfx g) { return style == 0 ? 160 : style == 1 ? 210 : 130; }
 
@@ -399,7 +402,7 @@ public final class Modules {
             String a = on ? dev.oneonly.voidclient.core.Spotify.artist : "Włącz muzykę – launcher Void musi działać";
             double p = dev.oneonly.voidclient.core.Spotify.position(), d = dev.oneonly.voidclient.core.Spotify.duration();
             float frac = d > 0 ? (float) Math.min(1, p / d) : 0;
-            int green = 0xFF1ED760;
+            int green = on ? dev.oneonly.voidclient.core.Spotify.sourceColor() : 0xFF1ED760;
             if (style == 0) {
                 cover(g, x + 5, y + 5, 36);
                 int tx = x + 47, tw = w - 52;
@@ -412,6 +415,8 @@ public final class Modules {
                 button(g, 2, tx + 30, by, on);
                 if (on) {
                     String time = dev.oneonly.voidclient.core.Spotify.time(p) + " / " + dev.oneonly.voidclient.core.Spotify.time(d);
+                    String src = dev.oneonly.voidclient.core.Spotify.source;
+                    if (!src.isEmpty() && g.uiWidth(src + "  " + time, false) < tw - 48) time = src + "  " + time;
                     g.uiText(time, x + w - 5 - g.uiWidth(time, false), by + 2, 0xFF8A82A0, false);
                 }
                 g.fill(x + 5, y + h - 3, x + w - 5, y + h - 2, 0x30FFFFFF);

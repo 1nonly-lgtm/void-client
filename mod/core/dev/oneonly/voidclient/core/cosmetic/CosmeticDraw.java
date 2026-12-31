@@ -30,6 +30,7 @@ public final class CosmeticDraw {
         if (em != null) { pose.headPitch = em[0]; pose.headYaw = em[1]; pose.headRoll = em[2]; }
         Emotes.Playing e = Emotes.playing(player);
         if (e != null && e.prop != null) draw(e.prop, pose, sink, e);
+        if (Cosmetics.cape3d(player)) try { cape(Cosmetics.capeFrame(player), pose, sink); } catch (Throwable ignored) {}
         String[] worn = Cosmetics.worn(player);
         if (worn == null) return;
         String[] cats = Cosmetics.CATS3D;
@@ -184,6 +185,95 @@ public final class CosmeticDraw {
             }
             sink.end();
         }
+    }
+
+    /**
+     * Falująca peleryna 3D: siatka 6×10 z grubością, fala biegnie od ramion w dół, przy kucaniu odchyla się bardziej.
+     * Tekstura to ta sama klatka co zwykła peleryna (64×32: zewnętrzna strona w (1,1), wewnętrzna w (12,1)).
+     */
+    static void cape(String frame, Pose p, MeshSink sink) {
+        if (frame == null) return;
+        final int COLS = 6, ROWS = 10;
+        float t = p.age;
+        float tilt = p.sneaking ? 0.55f : 0.12f;
+        float[] anchor = anchorMatrix("root", p);
+        // punkty siatki w przestrzeni podglądu (stopy w 0, y w górę, przód +z; plecy na z = -2, ramiona y = 24)
+        float[][][] pt = new float[ROWS + 1][COLS + 1][];
+        for (int j = 0; j <= ROWS; j++) {
+            float v = j / (float) ROWS;
+            for (int i = 0; i <= COLS; i++) {
+                float u = i / (float) COLS;
+                float x = -5 + u * 10;
+                float wave = (float) (Math.sin(t * 4.2 - v * 5.0 + u * 1.3) * 1.3 + Math.sin(t * 2.3 - v * 3.0) * 0.7) * v;
+                float ang = tilt + v * 0.12f;
+                float y = 24 - (float) Math.cos(ang) * v * 16;
+                float z = -2.3f - (float) Math.sin(ang) * v * 16 - Math.max(0, wave);
+                float xx = x * (1 - 0.05f * v) + (float) Math.sin(t * 1.7 + v * 2) * 0.3f * v;
+                pt[j][i] = new float[]{xx, y + wave * 0.15f, z};
+            }
+        }
+        String tex = "voidclient:textures/cape/" + frame + ".png";
+        sink.begin(tex, 0);
+        int white = 0xFFFFFFFF;
+        float th = 0.9f; // grubość
+        for (int j = 0; j < ROWS; j++) for (int i = 0; i < COLS; i++) {
+            float u0 = i / (float) COLS, u1 = (i + 1) / (float) COLS, v0 = j / (float) ROWS, v1 = (j + 1) / (float) ROWS;
+            float[] a = pt[j][i], b = pt[j][i + 1], c = pt[j + 1][i + 1], d = pt[j + 1][i];
+            // zewnętrzna strona (od pleców) – UV (1..11, 1..17), lustrzane w poziomie, bo patrzymy z tyłu
+            quad(sink, anchor, a, b, c, d, 0, -th, (11 - u0 * 10) / 64f, (11 - u1 * 10) / 64f, (1 + v0 * 16) / 32f, (1 + v1 * 16) / 32f, white, false);
+            // wewnętrzna strona (do pleców) – UV (12..22, 1..17)
+            quad(sink, anchor, a, b, c, d, 0, 0, (12 + u0 * 10) / 64f, (12 + u1 * 10) / 64f, (1 + v0 * 16) / 32f, (1 + v1 * 16) / 32f, white, true);
+        }
+        // brzegi (boki i dół) – pasek z krawędzi tekstury
+        for (int j = 0; j < ROWS; j++) {
+            float v0 = (1 + j / (float) ROWS * 16) / 32f, v1 = (1 + (j + 1) / (float) ROWS * 16) / 32f;
+            edge(sink, anchor, pt[j][0], pt[j + 1][0], th, 0.5f / 64f, v0, v1, white);
+            edge(sink, anchor, pt[j + 1][COLS], pt[j][COLS], th, 11.5f / 64f, v1, v0, white);
+        }
+        for (int i = 0; i < COLS; i++) {
+            float u0 = (1 + i / (float) COLS * 10) / 64f, u1 = (1 + (i + 1) / (float) COLS * 10) / 64f;
+            edge(sink, anchor, pt[ROWS][i + 1], pt[ROWS][i], th, u0, 0.5f / 32f, 0.5f / 32f, white);
+            if (u1 < 0) break;
+        }
+        sink.end();
+    }
+
+    private static float[] tf(float[] m, float[] p, float dz) {
+        float x = p[0], y = p[1], z = p[2] + dz;
+        return new float[]{m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]};
+    }
+
+    private static void quad(MeshSink s, float[] m, float[] a, float[] b, float[] c, float[] d, float dzA, float dz, float u0, float u1, float v0, float v1, int col, boolean flip) {
+        float[] A = tf(m, a, dz), B = tf(m, b, dz), C = tf(m, c, dz), D = tf(m, d, dz);
+        // normalna z iloczynu wektorowego
+        float ex = B[0] - A[0], ey = B[1] - A[1], ez = B[2] - A[2], fx = D[0] - A[0], fy = D[1] - A[1], fz = D[2] - A[2];
+        float nx = ey * fz - ez * fy, ny = ez * fx - ex * fz, nz = ex * fy - ey * fx;
+        float l = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+        if (l < 1e-6f) l = 1;
+        nx /= l; ny /= l; nz /= l;
+        if (flip) { nx = -nx; ny = -ny; nz = -nz; }
+        // obie strony (gra może odrzucać ściany tylne – tak peleryna jest widoczna z każdej strony)
+        s.vertex(A[0], A[1], A[2], u0, v0, col, nx, ny, nz);
+        s.vertex(D[0], D[1], D[2], u0, v1, col, nx, ny, nz);
+        s.vertex(C[0], C[1], C[2], u1, v1, col, nx, ny, nz);
+        s.vertex(B[0], B[1], B[2], u1, v0, col, nx, ny, nz);
+        s.vertex(A[0], A[1], A[2], u0, v0, col, nx, ny, nz);
+        s.vertex(B[0], B[1], B[2], u1, v0, col, nx, ny, nz);
+        s.vertex(C[0], C[1], C[2], u1, v1, col, nx, ny, nz);
+        s.vertex(D[0], D[1], D[2], u0, v1, col, nx, ny, nz);
+    }
+
+    /** Pasek grubości między punktami p→q (z tyłu przesunięty o -th po z). */
+    private static void edge(MeshSink s, float[] m, float[] p, float[] q, float th, float u, float v0, float v1, int col) {
+        float[] A = tf(m, p, 0), B = tf(m, q, 0), C = tf(m, q, -th), D = tf(m, p, -th);
+        s.vertex(A[0], A[1], A[2], u, v0, col, 0, 0, 1);
+        s.vertex(B[0], B[1], B[2], u, v1, col, 0, 0, 1);
+        s.vertex(C[0], C[1], C[2], u, v1, col, 0, 0, 1);
+        s.vertex(D[0], D[1], D[2], u, v0, col, 0, 0, 1);
+        s.vertex(A[0], A[1], A[2], u, v0, col, 0, 0, 1);
+        s.vertex(D[0], D[1], D[2], u, v0, col, 0, 0, 1);
+        s.vertex(C[0], C[1], C[2], u, v1, col, 0, 0, 1);
+        s.vertex(B[0], B[1], B[2], u, v1, col, 0, 0, 1);
     }
 
     /** Duszek (cząsteczka): dwie skrzyżowane płaszczyzny w środku węzła. */

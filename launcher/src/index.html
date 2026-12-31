@@ -9,6 +9,7 @@
 <script src="app.js" defer></script>
 <script src="fx.js" defer></script>
 <script src="sfx.js" defer></script>
+<script src="minigame.js" defer></script>
 </head>
 <body class="anim" data-view="play">
 
@@ -61,6 +62,7 @@
         <div class="loading hidden" id="loadBox">
           <div class="load-row"><span id="loadText">Przygotowanie…</span><span id="loadPct"></span></div>
           <div class="bar"><div id="barFill"></div></div>
+          <div class="mg" id="mgBox"><canvas id="mgCanvas" width="460" height="120" aria-label="Mini-gra: łap klejnoty, omijaj TNT"></canvas><small id="mgInfo"></small><button type="button" class="mg-x" id="mgHide" aria-label="Schowaj mini-grę">×</button></div>
         </div>
         <div class="running hidden" id="runBox">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
@@ -213,9 +215,11 @@
         <div class="opt a"><div><b>Płynność bez przycięć <i class="nw2">nowe</i></b><small>ZGC na Javie 21+ – mniej zacięć co kilka sekund</small></div><button type="button" class="switch" data-key="smoothGC" aria-label="Płynność bez przycięć"></button></div>
         <div class="opt a"><div><b>Flagi JVM pod FPS</b><small>Ustawienia Javy zmniejszające przycięcia</small></div><button type="button" class="switch" data-key="jvmFlags" aria-label="Flagi JVM pod FPS"></button></div>
         <div class="opt a"><div><b>Szybszy start gry <i class="nw2">nowe</i></b><small>Java zapamiętuje wczytane klasy – kolejne uruchomienia są krótsze</small></div><button type="button" class="switch" data-key="fastBoot" aria-label="Szybszy start gry"></button></div>
-        <div class="opt a"><div><b>Szybki start launchera <i class="nw2">nowe</i></b><small>Czeka w tle od startu Windows i otwiera się od razu</small></div><button type="button" class="switch" data-key="quickStart" aria-label="Szybki start launchera"></button></div>
+        <div class="opt a"><div><b>Szybki start launchera</b><small>Zamknięcie okna tylko je chowa – ponowne otwarcie jest natychmiastowe</small></div><button type="button" class="switch" data-key="quickStart" aria-label="Szybki start launchera"></button></div>
+        <div class="opt a"><div><b>Mini-gra przy ładowaniu <i class="nw2">nowe</i></b><small>Łapiesz klejnoty i omijasz TNT, zanim gra się włączy</small></div><button type="button" class="switch" data-key="miniGame" aria-label="Mini-gra przy ładowaniu"></button></div>
+        <div class="opt a"><div><b>Uruchamiaj z Windowsem <i class="nw2">nowe</i></b><small>Launcher startuje schowany w zasobniku – znajomi widzą Cię online, a klik w ikonkę otwiera go od razu</small></div><button type="button" class="switch" data-key="autostart" aria-label="Uruchamiaj z Windowsem"></button></div>
         <div class="opt a"><div><b>HUD w 60 klatkach <i class="nw2">nowe</i></b><small>Instaluje Exordium – HUD odświeżany rzadziej = więcej FPS</small></div><button type="button" class="switch" data-key="hud60" aria-label="HUD w 60 klatkach"></button></div>
-        <div class="opt a"><div><b>Spotify w grze <i class="nw2">nowe</i></b><small>Launcher przekazuje do gry, co teraz gra</small></div><button type="button" class="switch" data-key="spotify" aria-label="Spotify w grze"></button></div>
+        <div class="opt a"><div><b>Muzyka w grze <i class="nw2">nowe</i></b><small>Spotify, YouTube Music, YouTube w przeglądarce, SoundCloud… – launcher przekazuje do gry, co teraz gra</small></div><button type="button" class="switch" data-key="spotify" aria-label="Muzyka w grze"></button></div>
         <div class="opt a"><div><b>Fizyka przedmiotów <i class="nw2">nowe</i></b><small>Przedmioty leżą płasko na ziemi (ItemPhysic Lite)</small></div><button type="button" class="switch" data-key="itemPhysics" aria-label="Fizyka przedmiotów"></button></div>
         <div class="opt a"><div><b>Replay <i class="nw2">nowe</i></b><small>Instaluje ReplayMod – nagrywasz i oglądasz powtórki</small></div><button type="button" class="switch" data-key="replay" aria-label="Replay"></button></div>
         <div class="opt a"><div><b>Status na Discordzie</b><small>Znajomi widzą, że grasz w Void Client</small></div><button type="button" class="switch" data-key="discord" aria-label="Status na Discordzie"></button></div>

@@ -377,5 +377,17 @@ public final class MojangGame implements Game {
     }
 
     @Override
+    public float health() {
+        var p = mc().player;
+        return p == null ? -1 : p.getHealth();
+    }
+
+    @Override
+    public float maxHealth() {
+        var p = mc().player;
+        return p == null ? 20 : p.getMaxHealth();
+    }
+
+    @Override
     public java.util.UUID selfUuid() { return mc().player == null ? null : mc().player.getUUID(); }
 }

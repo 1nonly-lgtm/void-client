@@ -18,8 +18,11 @@ public abstract class MenuBgMixin {
     private void voidclient$menuBg(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         try {
             Minecraft c = Minecraft.getInstance();
-            if (c.level != null) return;
             Screen s = (Screen) (Object) this;
+            if (c.level != null) {
+                if (s instanceof net.minecraft.client.gui.screens.PauseScreen) LoadingArt.pause(new MojangGfx().set(graphics, c.font), s.width, s.height);
+                return;
+            }
             if (s instanceof TitleScreen) return; // menu główne ma obracającą się panoramę pustki
             LoadingArt.menu(new MojangGfx().set(graphics, c.font), s.width, s.height);
         } catch (Throwable ignored) {

@@ -93,7 +93,7 @@ function hideToTray() {
 /** Szybki start: uruchamianie z Windows (ukryty) – włączane w Opcjach. */
 function applyQuickStart() {
   if (process.platform !== 'win32' || !app.isPackaged) return;
-  try { app.setLoginItemSettings({ openAtLogin: !!settings.get().quickStart, args: ['--hidden'] }); } catch (e) { console.warn('Autostart:', e.message); }
+  try { const s = settings.get(); app.setLoginItemSettings({ openAtLogin: !!(s.quickStart || s.autostart), args: ['--hidden'] }); } catch (e) { console.warn('Autostart:', e.message); }
 }
 
 // ───────── Discord ─────────
@@ -153,6 +153,7 @@ function syncCosmetics() {
 ipcMain.handle('settings:set', (_, patch) => {
   if (patch && ('cosmetics' in patch || 'emoteSlots' in patch)) syncCosmetics();
   const out = settings.update(patch);
+  if (patch && 'autostart' in patch && !('quickStart' in patch)) applyQuickStart();
   if (patch && 'quickStart' in patch) {
     applyQuickStart();
     if (!patch.quickStart && tray && !running && win && win.isVisible()) { tray.destroy(); tray = null; }

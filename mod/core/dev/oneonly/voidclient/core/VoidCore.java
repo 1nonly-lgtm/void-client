@@ -132,6 +132,7 @@ public final class VoidCore {
             if (Modules.TNT.isEnabled()) try { WorldInfo.tnt(g, game, screenW, screenH); } catch (Throwable ignored) {}
             if (Modules.MINING.isEnabled() && !game.screenOpen()) try { WorldInfo.mining(g, game, screenW, screenH); } catch (Throwable ignored) {}
             if (Modules.SATURATION.isEnabled() && !game.screenOpen()) try { WorldInfo.saturation(g, game, screenW, screenH); } catch (Throwable ignored) {}
+            if (Modules.HEARTS.isEnabled()) try { Hearts.render(g, game, screenW, screenH); } catch (Throwable ignored) {}
         }
         for (HudModule h : Modules.hud()) {
             if (!h.isEnabled()) continue;

@@ -86,8 +86,9 @@ public final class LoadingArt {
         nebula(g, (int) (w * 0.82), (int) (h * 0.8), Math.max(w, h) / 3, 0xFFA855F7, 0.045f + 0.02f * (1 - b));
         stars(g, w, h, 1f, now, 120);
 
-        // delikatne, wolno rosnące kręgi za napisem gry (fala z pustki)
+        // gwiazdy lecące z głębi i wolno rosnące kręgi za napisem gry (fala z pustki)
         int cx = w / 2, cy = h / 2 - 46; // środek na napisie gry (rysowany na h/2 - 50)
+        warp(g, w, h, cx, cy, 0.55f, now, 70);
         for (int i = 0; i < 3; i++) {
             float p = ((now + i * 1100L) % 3300L) / 3300f;
             int r = (int) (Math.min(w, h) * (0.12f + 0.38f * p));
@@ -108,6 +109,15 @@ public final class LoadingArt {
         String by = "by: 1nonly $";
         g.text(by, w - g.width(by) - pad, h - pad - 10, 0xFF8B7AA8, false);
 
+        // wskazówka – zmienia się co 6 s, płynnie się pojawia i znika
+        long slot = now / 6000L;
+        String tip = "Wskazówka: " + TIPS[(int) (slot % TIPS.length)];
+        float ph = (now % 6000L) / 6000f;
+        float ta = ph < 0.1f ? ph / 0.1f : ph > 0.9f ? (1f - ph) / 0.1f : 1f;
+        int tw = g.width(tip);
+        int tx = Math.max((w - tw) / 2, wx + 6 * 6 * Math.max(1, px * 2 / 3) + pad);
+        if (tx + tw <= w - pad) g.text(tip, tx, h - pad - 24, mul(0xFFD8CCF5, 0.9f * ta), true);
+
         // pasek na samym dole – płynący fioletowy odcinek (gra nie podaje postępu łączenia)
         int barH = Math.max(2, px + 1);
         g.fill(0, h - barH, w, h, 0xFF120A24);
@@ -118,6 +128,62 @@ public final class LoadingArt {
             g.gradient(x1, h - barH, x2, h, 0xFFC084FC, 0xFF7C3AED);
             g.fill(x1, h - barH - 1, x2, h - barH, 0x40C084FC);
         }
+    }
+
+    private static final String[] TIPS = {
+        "prawy Shift otwiera menu Void Client",
+        "F8 zapisuje ostatnie 30 sekund – włącz Klipy w launcherze",
+        "czat ze znajomymi działa też w grze: menu → Znajomi",
+        "kalkulator w menu policzy stacki, shulkery i koordynaty Netheru",
+        "animowany nick ustawisz w Kosmetyki → Nicki",
+        "celownik narysujesz sam: Wygląd → Celownik → Rysowany",
+        "klawisz emotek otwiera koło emotek – zwierzak zatańczy z Tobą",
+        "Lekarz gry w launcherze naprawi większość problemów jednym kliknięciem",
+        "status nad głową wpiszesz w launcherze, w zakładce Kosmetyki",
+        "Muzyka w grze pokazuje Spotify, YouTube Music i inne odtwarzacze"
+    };
+
+    // ───────────── Menu pauzy (Esc w świecie) ─────────────
+
+    /** Moduł „Menu pauzy Void” (Gra). Pole zostaje dla adapterów (poświata przycisków). */
+    public static boolean pauseTheme = true;
+
+    /**
+     * Tło menu pauzy: świat zostaje widoczny pod fioletową mgłą z gwiazdami, w rogu logo Void,
+     * na dole wskazówka. Rysowane pod przyciskami (po tle gry, przed widżetami).
+     */
+    public static void pause(Gfx g, int w, int h) {
+        pauseTheme = dev.oneonly.voidclient.core.module.Modules.PAUSE_MENU.isEnabled();
+        if (!pauseTheme) return;
+        long now = System.currentTimeMillis();
+        g.gradient(0, 0, w, h, 0xB80E0620, 0xD81A0B33);
+        float b = 0.5f + 0.5f * (float) Math.sin(now / 2600.0);
+        nebula(g, (int) (w * 0.15), (int) (h * 0.25), Math.max(w, h) / 4, 0xFF7C3AED, 0.035f + 0.015f * b);
+        nebula(g, (int) (w * 0.88), (int) (h * 0.78), Math.max(w, h) / 3, 0xFFD946EF, 0.03f + 0.015f * (1 - b));
+        stars(g, w, h, 0.7f, now, 70);
+        // winieta – ciemniejsze brzegi, żeby środek z przyciskami był czytelny
+        int v = Math.max(8, Math.min(w, h) / 10);
+        for (int i = 0; i < v; i += 2) {
+            int al = (int) (70 * (1f - i / (float) v));
+            int c = al << 24;
+            g.fill(0, i, w, i + 2, c);
+            g.fill(0, h - i - 2, w, h - i, c);
+        }
+        int pad = Math.max(8, Math.min(w, h) / 26);
+        int r = Math.max(8, Math.min(w, h) / 24);
+        int ox = pad + r, oy = h - pad - r - 2;
+        orb(g, ox, oy, r, 1f, now);
+        int px = Math.max(1, Math.min(w, h) / 140);
+        int wx = ox + r + pad;
+        wordLeft(g, "VOID", wx, oy - 7 * px - px, px, 0xFFF5E9FF, 0xFF6D28D9);
+        int px2 = Math.max(1, px * 2 / 3);
+        wordLeft(g, "CLIENT", wx, oy + px, px2, 0xFFC084FC, 0xFF3B1170);
+        long slot = now / 7000L;
+        String tip = TIPS[(int) ((slot + 3) % TIPS.length)];
+        tip = Character.toUpperCase(tip.charAt(0)) + tip.substring(1);
+        int tw = g.width(tip);
+        int tx = Math.max((w - tw) / 2, wx + 6 * 4 * px + pad);
+        if (tx + tw <= w - pad) g.text(tip, tx, h - pad - 9, 0xA0D8CCF5, true);
     }
 
     /** Cienki okrąg (zarys) – do fal w tle. */
@@ -237,51 +303,146 @@ public final class LoadingArt {
     private static final int BG_TOP = 0xFF07040F, BG_BOTTOM = 0xFF1A0B33;
 
     private static void draw(Gfx g, int w, int h, float a, float progress, String title, boolean text) {
+        // Nowa plansza 3.0 (styl „Nebula” z launchera): mgławice w ruchu, gwiazdy lecące z głębi,
+        // czarna dziura z dyskiem i falujący napis VOID. Nadal tylko prostokąty – działa od pierwszej klatki.
         long now = System.currentTimeMillis();
         g.gradient(0, 0, w, h, mul(BG_TOP, a), mul(BG_BOTTOM, a));
+        double t = now / 1000.0;
+        int big = Math.max(w, h);
+        nebula(g, (int) (w * (0.25 + 0.05 * Math.sin(t * 0.21))), (int) (h * (0.3 + 0.04 * Math.cos(t * 0.17))), big / 4, 0xFF7C3AED, a * 0.07f);
+        nebula(g, (int) (w * (0.78 + 0.04 * Math.cos(t * 0.19))), (int) (h * (0.7 + 0.05 * Math.sin(t * 0.23))), big / 3, 0xFFD946EF, a * 0.05f);
+        nebula(g, (int) (w * (0.6 + 0.06 * Math.sin(t * 0.13))), (int) (h * 0.15), big / 5, 0xFF3B82F6, a * 0.04f);
 
-        stars(g, w, h, a, now, 90); // stałe miejsca, migoczą w czasie
-
-        int px = Math.max(2, Math.min(w, h) / 120);           // wielkość "piksela" napisu
+        int px = Math.max(2, Math.min(w, h) / 110);           // wielkość "piksela" napisu
         int cx = w / 2;
         int wordH = 7 * px;
-        int r = Math.max(14, Math.min(w, h) / 9);             // promień kuli pustki
-        int blockH = r * 2 + px * 6 + wordH + px * 4 + wordH;
+        int r = Math.max(14, Math.min(w, h) / 10);            // promień czarnej dziury
+        int blockH = r * 2 + px * 8 + wordH + px * 4 + wordH;
         int cy = h / 2 - blockH / 2 + r - (text ? h / 20 : 0);
 
-        orb(g, cx, cy, r, a, now);
+        warp(g, w, h, cx, cy, a, now, 110);
+        blackHole(g, cx, cy, r, a, now);
 
-        // napis VOID CLIENT z pikseli
-        int y1 = cy + r + px * 6;
-        word(g, "VOID", cx, y1, px, mul(0xFFF5E9FF, a), mul(0xFF6D28D9, a));
+        // napis VOID – litery falują i mają gradient od różu do fioletu; CLIENT rozstrzelone pod spodem
+        int y1 = cy + r + px * 8;
+        wordWave(g, "VOID", cx, y1, px, a, now);
         int px2 = Math.max(1, px * 2 / 3);
-        word(g, "CLIENT", cx, y1 + wordH + px * 3, px2, mul(0xFFC084FC, a), mul(0xFF3B1170, a));
+        word(g, "CLIENT", cx, y1 + wordH + px * 3, px2, mul(0xFFC4B5FD, a * 0.9f), mul(0xFF2E1065, a));
 
-        // pasek postępu
-        int barW = Math.min(w * 2 / 5, 320), barH = Math.max(4, px * 2);
-        int bx = cx - barW / 2, by = y1 + wordH + px * 3 + 7 * px2 + px * 6;
+        // pasek postępu ze świecącą głowicą i procentami z pikseli
+        int barW = Math.min(w * 2 / 5, 300), barH = Math.max(3, px + 1);
+        int bx = cx - barW / 2, by = y1 + wordH + px * 3 + 7 * px2 + px * 7;
         if (text) {
             int tw = g.width(title);
             g.text(title, cx - tw / 2, by, mul(0xFFE9D5FF, a), true);
             by += 14;
         }
-        g.fill(bx - 1, by - 1, bx + barW + 1, by + barH + 1, mul(0xFF2A1450, a));
-        g.fill(bx, by, bx + barW, by + barH, mul(0xFF0C0618, a));
+        g.fill(bx, by, bx + barW, by + barH, mul(0xFF1A0E33, a));
         if (progress >= 0f) {
             int fw = (int) (barW * clamp(progress));
-            g.gradient(bx, by, bx + fw, by + barH, mul(0xFFC084FC, a), mul(0xFF7C3AED, a));
-            if (fw > 2) g.fill(bx + fw - 2, by - 1, bx + fw, by + barH + 1, mul(0xFFFFFFFF, a));
+            g.gradient(bx, by, bx + fw, by + barH, mul(0xFFF0ABFC, a), mul(0xFF7C3AED, a));
+            if (fw > 2) {
+                circle(g, bx + fw, by + barH / 2, barH + 2, mul(0xFFF0ABFC, a * 0.35f));
+                g.fill(bx + fw - 1, by - 1, bx + fw + 1, by + barH + 1, mul(0xFFFFFFFF, a));
+            }
+            int pct = Math.round(clamp(progress) * 100);
+            int dpx = Math.max(1, px / 2);
+            word(g, pct + "%", cx, by + barH + px * 3, dpx, mul(0xFFB9A8E0, a), mul(0xFF1A0E33, a));
         } else {
-            // brak danych o postępie – płynący fioletowy odcinek
             int seg = barW / 3;
             int off = (int) ((now / 4) % (barW + seg)) - seg;
             int x1 = Math.max(bx, bx + off), x2 = Math.min(bx + barW, bx + off + seg);
-            if (x2 > x1) g.gradient(x1, by, x2, by + barH, mul(0xFFC084FC, a), mul(0xFF7C3AED, a));
+            if (x2 > x1) g.gradient(x1, by, x2, by + barH, mul(0xFFF0ABFC, a), mul(0xFF7C3AED, a));
         }
         if (text) {
             String by1 = "by: 1nonly $";
             g.text(by1, 6, h - 12, mul(0xFF8B7AA8, a), false);
         }
+    }
+
+    /** Gwiazdy lecące z głębi (od środka na zewnątrz) – im dalej, tym dłuższa smuga i jaśniej. */
+    private static void warp(Gfx g, int w, int h, int cx, int cy, float a, long now, int count) {
+        double maxR = Math.hypot(w, h) * 0.6;
+        for (int i = 0; i < count; i++) {
+            double ang = (hash(i * 97 + 11) % 10000) / 10000.0 * Math.PI * 2;
+            double speed = 0.08 + (hash(i * 31 + 7) % 1000) / 1000.0 * 0.22;
+            double life = ((now / 1000.0) * speed + (hash(i * 53 + 3) % 1000) / 1000.0) % 1.0;
+            double d = life * life * maxR;
+            if (d < 10) continue;
+            double len = 1 + life * life * 14;
+            int col = i % 5 == 0 ? 0xFFF0ABFC : i % 3 == 0 ? 0xFFC4B5FD : 0xFFEDE9FE;
+            float al = a * (float) Math.min(1, life * 2.2) * 0.85f;
+            double c = Math.cos(ang), s = Math.sin(ang);
+            int sz = life > 0.7 ? 2 : 1;
+            for (int k = 0; k < (int) len; k += Math.max(1, sz)) {
+                int x = cx + (int) (c * (d - k)), y = cy + (int) (s * (d - k) * 0.8);
+                if (x < 0 || y < 0 || x >= w || y >= h) continue;
+                g.fill(x, y, x + sz, y + sz, mul(col, al * (1f - k / (float) len)));
+            }
+        }
+    }
+
+    /** Czarna dziura: poświata, dysk z krążącymi drobinkami (pochylony), ciemny środek i jasny brzeg. */
+    private static void blackHole(Gfx g, int cx, int cy, int r, float a, long now) {
+        float pulse = 0.5f + 0.5f * (float) Math.sin(now / 800.0);
+        for (int k = 5; k >= 1; k--) circle(g, cx, cy, r + k * Math.max(3, r / 5), mul(0xFFA855F7, a * (0.035f + 0.02f * pulse) * (6 - k) / 2f));
+        // tył dysku (za kulą)
+        disk(g, cx, cy, r, a, now, true);
+        circle(g, cx, cy, r, mul(0xFFF0ABFC, a * 0.9f));
+        circle(g, cx, cy, r - 1, mul(0xFF7C3AED, a));
+        circle(g, cx, cy, r - Math.max(2, r / 8), mul(0xFF14062B, a));
+        circle(g, cx, cy, r - Math.max(4, r / 5), mul(0xFF000000, a));
+        // przód dysku (przed kulą)
+        disk(g, cx, cy, r, a, now, false);
+    }
+
+    private static void disk(Gfx g, int cx, int cy, int r, float a, long now, boolean back) {
+        int n = 90;
+        for (int i = 0; i < n; i++) {
+            double ang = now / 1400.0 * (1 + (i % 3) * 0.15) + i * Math.PI * 2 / n;
+            double sin = Math.sin(ang);
+            if (back != (sin < 0)) continue;
+            double rad = r * (1.45 + (hash(i * 13 + 1) % 100) / 100.0 * 0.6);
+            int x = cx + (int) (Math.cos(ang) * rad), y = cy + (int) (sin * rad * 0.28) - (int) (Math.cos(ang) * rad * 0.08);
+            float br = (float) (0.55 + 0.45 * Math.cos(ang - 0.6)); // jaśniej po stronie, która „leci” do nas
+            int col = i % 4 == 0 ? 0xFFFFFFFF : i % 2 == 0 ? 0xFFF0ABFC : 0xFFC084FC;
+            int s = i % 6 == 0 ? 3 : 2;
+            g.fill(x - s / 2, y - s / 2, x - s / 2 + s, y - s / 2 + s, mul(col, a * br * (back ? 0.55f : 1f)));
+        }
+    }
+
+    /** Napis z pikseli: każda litera lekko podskakuje, kolor przechodzi od różu (góra) do fioletu (dół). */
+    private static void wordWave(Gfx g, String s, int cx, int y, int px, float a, long now) {
+        int gap = px;
+        int width = s.length() * 5 * px + (s.length() - 1) * gap;
+        int x = cx - width / 2;
+        for (int i = 0; i < s.length(); i++) {
+            String bits = glyph(s.charAt(i));
+            int dy = (int) Math.round(Math.sin(now / 380.0 - i * 0.7) * px * 0.9);
+            if (bits != null) {
+                for (int row = 0; row < 7; row++) for (int col = 0; col < 5; col++) {
+                    if (bits.charAt(row * 5 + col) != '1') continue;
+                    int fx = x + col * px, fy = y + row * px + dy;
+                    g.fill(fx + px / 2 + 1, fy + px / 2 + 1, fx + px + px / 2 + 1, fy + px + px / 2 + 1, mul(0xFF2E1065, a));
+                }
+                for (int row = 0; row < 7; row++) {
+                    int c = lerp(0xFFFDF4FF, 0xFFA855F7, row / 6f);
+                    for (int col = 0; col < 5; col++) {
+                        if (bits.charAt(row * 5 + col) != '1') continue;
+                        int fx = x + col * px, fy = y + row * px + dy;
+                        g.fill(fx, fy, fx + px, fy + px, mul(c, a));
+                    }
+                }
+            }
+            x += 5 * px + gap;
+        }
+    }
+
+    private static int lerp(int c1, int c2, float k) {
+        int r = (int) ((c1 >> 16 & 255) + ((c2 >> 16 & 255) - (c1 >> 16 & 255)) * k);
+        int gg = (int) ((c1 >> 8 & 255) + ((c2 >> 8 & 255) - (c1 >> 8 & 255)) * k);
+        int b = (int) ((c1 & 255) + ((c2 & 255) - (c1 & 255)) * k);
+        return 0xFF000000 | r << 16 | gg << 8 | b;
     }
 
     /** Kula pustki: ciemny środek, fioletowy brzeg, poświata i krążące drobinki. */
@@ -327,7 +488,18 @@ public final class LoadingArt {
         "L", "10000100001000010000100001000011111",
         "E", "11111100001000011110100001000011111",
         "N", "10001110011010110011100011000110001",
-        "T", "11111001000010000100001000010000100"
+        "T", "11111001000010000100001000010000100",
+        "0", "01110100011001110101110011000101110",
+        "1", "00100011000010000100001000010001110",
+        "2", "01110100010000100010001000100011111",
+        "3", "11111000100010000010000011000101110",
+        "4", "00010001100101010010111110001000010",
+        "5", "11111100001111000001000011000101110",
+        "6", "00110010001000011110100011000101110",
+        "7", "11111000010001000100010000100001000",
+        "8", "01110100011000101110100011000101110",
+        "9", "01110100011000101111000010001001100",
+        "%", "11001110010001000100010000100110011"
     };
 
     private static String glyph(char c) {

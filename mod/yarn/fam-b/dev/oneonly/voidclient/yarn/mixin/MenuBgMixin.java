@@ -18,8 +18,12 @@ public abstract class MenuBgMixin {
     private void voidclient$menuBg(DrawContext ctx, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         try {
             MinecraftClient c = MinecraftClient.getInstance();
-            if (c.world != null) return; // w świecie zostaje zwykłe rozmyte tło gry
             Screen s = (Screen) (Object) this;
+            if (c.world != null) {
+                // w świecie: menu pauzy w stylu Void (świat widać pod fioletową mgłą)
+                if (s instanceof net.minecraft.client.gui.screen.GameMenuScreen) LoadingArt.pause(new YarnGfx().set(ctx, c.textRenderer), s.width, s.height);
+                return;
+            }
             if (s instanceof TitleScreen) return; // menu główne ma obracającą się panoramę pustki
             LoadingArt.menu(new YarnGfx().set(ctx, c.textRenderer), s.width, s.height);
         } catch (Throwable ignored) {

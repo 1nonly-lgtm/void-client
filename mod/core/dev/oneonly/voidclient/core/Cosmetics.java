@@ -209,6 +209,11 @@ public final class Cosmetics {
     }
 
     /** Nazwa klatki animowanej peleryny (np. "zorza_7") albo null, gdy gracz nie ma peleryny Void. */
+    /** Peleryna 3D (moduł „Falująca peleryna”): zwykłą chowamy, a falującą rysuje CosmeticDraw. */
+    public static boolean cape3d(UUID id) {
+        try { return dev.oneonly.voidclient.core.module.Modules.CAPE3D.isEnabled() && capeFrame(id) != null; } catch (Throwable t) { return false; }
+    }
+
     public static String capeFrame(UUID id) {
         String c = cape(id);
         if (c == null || !ID.matcher(c).matches()) return null;

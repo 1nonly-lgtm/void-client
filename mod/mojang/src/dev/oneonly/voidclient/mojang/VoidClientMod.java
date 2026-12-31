@@ -71,6 +71,19 @@ public class VoidClientMod implements ClientModInitializer {
                 });
                 return;
             }
+            if (screen instanceof net.minecraft.client.gui.screens.PauseScreen) {
+                ScreenEvents.afterExtract(screen).register((s, graphics, mx, my, delta) -> {
+                    try {
+                        if (!LoadingArt.pauseTheme) return;
+                        MojangGfx gx = LOAD_GFX.set(graphics, client.font);
+                        for (AbstractWidget b : Screens.getWidgets(s)) {
+                            if (b.visible && b.active && b.isHovered()) LoadingArt.buttonGlow(gx, b.getX(), b.getY(), b.getWidth(), b.getHeight());
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                });
+                return;
+            }
             if (screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen) {
                 // podgląd zawartości shulkera pod kursorem
                 ScreenEvents.afterExtract(screen).register((s, graphics, mx, my, delta) -> {

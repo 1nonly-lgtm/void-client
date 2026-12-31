@@ -209,6 +209,7 @@ $('pdDelete').onclick = () => {
 function setPhase(phase) {
   window.voidCosmo?.setWalking(phase === 'loading');
   document.body.dataset.phase = phase;
+  if (phase === 'loading' && S.miniGame !== false) { $('mgBox').classList.remove('hidden'); window.voidMini?.start(); } else { window.voidMini?.stop(); }
   $('readyText').textContent = phase === 'loading' ? 'Uruchamianie…' : phase === 'running' ? 'Grasz teraz' : `Wszystko gotowe · ${mcLabel(profile())}`;
   $('idleBox').classList.toggle('hidden', phase !== 'idle');
   $('loadBox').classList.toggle('hidden', phase !== 'loading');
@@ -605,7 +606,12 @@ const WHATS_NEW = [
   'Zwierzaki reagują: przy emotce skaczą i krążą wokół Ciebie, przy kucaniu siadają przy nodze',
   'Lekarz gry: Opcje → Lekarz gry sprawdza RAM, dysk i mody i naprawia problemy jednym kliknięciem',
   'Dźwięki w stylu Minecrafta (kliknięcie, XP, wieśniak przy błędzie) – albo stare w Opcjach',
-  'W grze: kalkulator (stacki, shulkery, Nether), rysowany celownik, kolor ramki bloku także na 1.21.9+ i 26.1, zbroja w procentach z ostrzeżeniem'
+  'W grze: kalkulator (stacki, shulkery, Nether), rysowany celownik, kolor ramki bloku także na 1.21.9+ i 26.1, zbroja w procentach z ostrzeżeniem',
+  'Mini-gra w launcherze, kiedy gra się włącza: łap klejnoty, omijaj TNT',
+  'Muzyka w grze: oprócz Spotify także YouTube Music, YouTube, SoundCloud i inne odtwarzacze',
+  'Nowa plansza ładowania i ekran wczytywania świata z wskazówkami, menu pauzy w stylu Void',
+  'Animowane serca (pękają, iskrzą, biją przy małym życiu) i falujące peleryny 3D',
+  'Opcja: uruchamiaj launcher razem z Windowsem (schowany w zasobniku)'
 ];
 
 function showWhatsNew(version) {
@@ -689,6 +695,7 @@ $('importBtn').onclick = async () => {
 };
 
 $('folderBtn').onclick = () => window.api.openFolder(profile().id);
+$('mgHide').onclick = () => { window.voidMini?.stop(); $('mgBox').classList.add('hidden'); save({ miniGame: false }); toast('Mini-gra schowana – wrócisz do niej w Opcjach', 'ok'); };
 
 // ───────── Lekarz gry ─────────
 async function runDoctor() {

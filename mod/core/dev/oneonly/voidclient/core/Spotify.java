@@ -18,6 +18,8 @@ public final class Spotify {
 
     public static volatile boolean present;
     public static volatile String title = "", artist = "";
+    /** Skąd gra muzyka: „Spotify”, „YouTube Music”, „YouTube”, „Chrome”… (z sesji multimediów Windowsa). */
+    public static volatile String source = "";
     public static volatile boolean playing;
     private static volatile double pos, dur;
     private static volatile long stamp;
@@ -58,11 +60,40 @@ public final class Spotify {
         }
     }
 
+    static String sourceName(String app) {
+        String a = app == null ? "" : app.toLowerCase(java.util.Locale.ROOT);
+        if (a.contains("spotify")) return "Spotify";
+        if (a.contains("music.youtube") || a.contains("youtube-music") || a.contains("youtubemusic") || a.contains("ytmdesktop") || a.contains("th-ch")) return "YouTube Music";
+        if (a.contains("youtube")) return "YouTube";
+        if (a.contains("soundcloud")) return "SoundCloud";
+        if (a.contains("tidal")) return "Tidal";
+        if (a.contains("deezer")) return "Deezer";
+        if (a.contains("applemusic") || a.contains("apple")) return "Apple Music";
+        if (a.contains("chrome")) return "Chrome";
+        if (a.contains("msedge") || a.contains("edge")) return "Edge";
+        if (a.contains("firefox")) return "Firefox";
+        if (a.contains("opera")) return "Opera";
+        if (a.contains("brave")) return "Brave";
+        return "";
+    }
+
+    /** Kolor znaczka odtwarzacza (zielony Spotify, czerwony YouTube…). */
+    public static int sourceColor() {
+        switch (source) {
+            case "YouTube Music": case "YouTube": return 0xFFFF3B3B;
+            case "SoundCloud": return 0xFFFF7A1A;
+            case "Apple Music": return 0xFFFA4D6E;
+            case "Tidal": case "Deezer": return 0xFFA78BFA;
+            default: return 0xFF1ED760;
+        }
+    }
+
     private static void poll() throws Exception {
         JsonObject o = JsonParser.parseString(get("/now")).getAsJsonObject();
         if (o.has("none") || !o.has("title")) { present = false; return; }
         title = str(o, "title");
         artist = str(o, "artist");
+        source = sourceName(str(o, "app"));
         playing = o.has("playing") && o.get("playing").getAsBoolean();
         pos = o.has("pos") ? o.get("pos").getAsDouble() : 0;
         dur = o.has("dur") ? o.get("dur").getAsDouble() : 0;

@@ -17,7 +17,9 @@ public abstract class CapeMixin {
     @Inject(method = "getCapeTexture", at = @At("RETURN"), cancellable = true, require = 0)
     private void voidclient$cape(CallbackInfoReturnable<Identifier> cir) {
         try {
-            String f = Cosmetics.capeFrame(((Entity) (Object) this).getUuid());
+            java.util.UUID id = ((Entity) (Object) this).getUuid();
+            if (Cosmetics.cape3d(id)) { cir.setReturnValue(null); return; } // peleryna 3D rysuje CosmeticDraw
+            String f = Cosmetics.capeFrame(id);
             if (f != null) cir.setReturnValue(Identifier.tryParse("voidclient:textures/cape/" + f + ".png"));
         } catch (Throwable ignored) {
         }
@@ -27,7 +29,8 @@ public abstract class CapeMixin {
     @Inject(method = {"getSkinTextures", "getSkin"}, at = @At("RETURN"), cancellable = true, require = 0)
     private void voidclient$skin(CallbackInfoReturnable<Object> cir) {
         try {
-            String f = Cosmetics.capeFrame(((Entity) (Object) this).getUuid());
+            java.util.UUID id = ((Entity) (Object) this).getUuid();
+            String f = Cosmetics.cape3d(id) ? "" : Cosmetics.capeFrame(id);
             if (f == null) return;
             Object n = CapeSwap.swap(cir.getReturnValue(), f);
             if (n != null) cir.setReturnValue(n);

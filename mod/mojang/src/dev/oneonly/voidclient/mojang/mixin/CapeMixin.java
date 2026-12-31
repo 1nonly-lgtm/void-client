@@ -15,7 +15,8 @@ public abstract class CapeMixin {
     @Inject(method = "getSkin", at = @At("RETURN"), cancellable = true, require = 0)
     private void voidclient$skin(CallbackInfoReturnable<Object> cir) {
         try {
-            String f = Cosmetics.capeFrame(((Entity) (Object) this).getUUID());
+            java.util.UUID id = ((Entity) (Object) this).getUUID();
+            String f = Cosmetics.cape3d(id) ? "" : Cosmetics.capeFrame(id);
             if (f == null) return;
             Object n = CapeSwap.swap(cir.getReturnValue(), f);
             if (n != null) cir.setReturnValue(n);

@@ -21,8 +21,15 @@ $inBuf = New-Object byte[] 256
 $read = $stdin.ReadAsync($inBuf, 0, 256)
 $lastKey = ''
 while ($true) {
-  $s = $null
-  foreach ($x in $mgr.GetSessions()) { if ($x.SourceAppUserModelId -like '*Spotify*') { $s = $x } }
+  # wybieramy to, co faktycznie gra (Spotify, YouTube Music, YouTube w przeglądarce, SoundCloud…);
+  # przy kilku – najpierw grające, potem odtwarzacze muzyki, a na końcu bieżąca sesja Windowsa
+  $s = $null; $best = -1
+  foreach ($x in $mgr.GetSessions()) {
+    $sc = 0
+    if ("$($x.GetPlaybackInfo().PlaybackStatus)" -eq 'Playing') { $sc += 10 }
+    if ($x.SourceAppUserModelId -match 'Spotify|music|youtube|SoundCloud|Tidal|Deezer|Apple') { $sc += 2 }
+    if ($sc -gt $best) { $best = $sc; $s = $x }
+  }
   if ($s -eq $null) { $s = $mgr.GetCurrentSession() }
   if ($read.IsCompleted) {
     $n = $read.Result

@@ -495,3 +495,11 @@ dialog.doctor:not([open]) { display: none; }
 .doc small { display: block; color: var(--mut); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
 .doc button { flex: none; height: 32px; padding: 0 12px; white-space: nowrap; }
 @keyframes pulse { 50% { opacity: .45; } }
+
+/* mini-gra przy uruchamianiu */
+.mg { position: relative; margin-top: 12px; }
+.mg.hidden { display: none; }
+.mg canvas { display: block; width: 100%; max-width: 460px; aspect-ratio: 460 / 120; border-radius: 12px; border: 1px solid var(--line2); background: rgba(10, 5, 20, .45); cursor: none; image-rendering: pixelated; }
+.mg small { display: block; margin-top: 5px; font-size: 11px; color: var(--mut); }
+.mg-x { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 7px; border: 1px solid var(--line2); background: rgba(16, 9, 31, .7); color: var(--mut); font-size: 13px; line-height: 1; }
+@media (max-width: 760px) { .mg { display: none; } }

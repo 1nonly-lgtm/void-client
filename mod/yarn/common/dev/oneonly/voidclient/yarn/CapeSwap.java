@@ -41,10 +41,13 @@ public final class CapeSwap {
                 vals[i] = rc[i].getAccessor().invoke(skin);
                 types[i] = rc[i].getType();
             }
-            vals[cape] = t0 == Identifier.class
-                    ? Identifier.tryParse("voidclient:textures/cape/" + frame + ".png")
-                    : asset(t0, Identifier.tryParse("voidclient:cape/" + frame));
-            if (vals[cape] == null) return null;
+            if (frame.isEmpty()) vals[cape] = null; // peleryna 3D: zwykłą chowamy, rysuje ją CosmeticDraw
+            else {
+                vals[cape] = t0 == Identifier.class
+                        ? Identifier.tryParse("voidclient:textures/cape/" + frame + ".png")
+                        : asset(t0, Identifier.tryParse("voidclient:cape/" + frame));
+                if (vals[cape] == null) return null;
+            }
             Constructor<?> k = c.getDeclaredConstructor(types);
             k.setAccessible(true);
             return k.newInstance(vals);
