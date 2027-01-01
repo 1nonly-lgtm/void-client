@@ -15,8 +15,8 @@ import java.util.Map;
  * zmienia się między wersjami (Identifier → opis czcionki), więc metodę znajdujemy po typach.
  */
 final class UiFont {
-    private static Style regular, bold;
-    private static final Map<String, Component> REG = new HashMap<>(), BOLD = new HashMap<>();
+    private static Style regular, bold, head;
+    private static final Map<String, Component> REG = new HashMap<>(), BOLD = new HashMap<>(), HEAD = new HashMap<>();
 
     private UiFont() {}
 
@@ -27,6 +27,17 @@ final class UiFont {
             if (cache.size() > 4000) cache.clear();
             t = Component.literal(s).setStyle(style(b));
             cache.put(s, t);
+        }
+        return t;
+    }
+
+    static Component head(String s) {
+        Component t = HEAD.get(s);
+        if (t == null) {
+            if (HEAD.size() > 500) HEAD.clear();
+            if (head == null) head = make("voidclient:head");
+            t = Component.literal(s).setStyle(head);
+            HEAD.put(s, t);
         }
         return t;
     }

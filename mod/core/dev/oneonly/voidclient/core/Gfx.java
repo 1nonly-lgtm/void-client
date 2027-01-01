@@ -36,6 +36,11 @@ public interface Gfx {
 
     default int uiWidth(String text, boolean bold) { return width(text); }
 
+    /** Duży nagłówek (Montserrat ExtraBold, ok. 15 px). Gdy wersja gry go nie obsłuży – gruba czcionka menu. */
+    default void headText(String text, int x, int y, int argb) { uiText(text, x, y + 3, argb, true); }
+
+    default int headWidth(String text) { return uiWidth(text, true); }
+
     default String uiTrim(String text, int maxWidth, boolean bold) {
         if (uiWidth(text, bold) <= maxWidth) return text;
         int lo = 0, hi = text.length();

@@ -37,6 +37,10 @@ public final class MojangGfx implements Gfx {
 
     @Override public int uiWidth(String text, boolean bold) { return font.width(UiFont.text(text, bold)); }
 
+    @Override public void headText(String text, int x, int y, int argb) { g.text(font, UiFont.head(text), x, y, argb, false); }
+
+    @Override public int headWidth(String text) { return font.width(UiFont.head(text)); }
+
     /** Rysowanie przedmiotu – nazwa metody zmienia się między wersjami, więc szukamy jej po parametrach. */
     @Override
     public void item(Object stack, int x, int y) {

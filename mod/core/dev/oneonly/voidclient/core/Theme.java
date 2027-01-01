@@ -1,8 +1,8 @@
 package dev.oneonly.voidclient.core;
 
 public final class Theme {
-    public static final String[] ACCENT_NAMES = {"Fiolet", "Róż", "Błękit", "Zieleń", "Biały"};
-    public static final int[] ACCENTS = {0xFFC084FC, 0xFFE070F5, 0xFF5CC8FF, 0xFF5EF08F, 0xFFFFFFFF};
+    public static final String[] ACCENT_NAMES = {"Indygo", "Róż", "Błękit", "Zieleń", "Biały", "Fiolet"};
+    public static final int[] ACCENTS = {0xFF8B93FF, 0xFFE070F5, 0xFF5CC8FF, 0xFF5EF08F, 0xFFFFFFFF, 0xFFC084FC};
 
     public static int accentIndex = 0;
     public static boolean hudBackground = true;

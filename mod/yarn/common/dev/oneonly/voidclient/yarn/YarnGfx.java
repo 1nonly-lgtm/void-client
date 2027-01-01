@@ -30,6 +30,10 @@ public final class YarnGfx implements Gfx {
 
     @Override public int uiWidth(String text, boolean bold) { return tr.getWidth(UiFont.text(text, bold)); }
 
+    @Override public void headText(String text, int x, int y, int argb) { ctx.drawText(tr, UiFont.head(text), x, y, argb, false); }
+
+    @Override public int headWidth(String text) { return tr.getWidth(UiFont.head(text)); }
+
     @Override public void item(Object stack, int x, int y) { ctx.drawItem((ItemStack) stack, x, y); }
 
     @Override public void scissor(int x1, int y1, int x2, int y2) { ctx.enableScissor(x1, y1, x2, y2); }

@@ -97,18 +97,22 @@ public final class GuiController {
     private static Tab lastTab = Tab.ALL;
 
     // Wymiary w pikselach GUI (gra mnoży je przez skalę interfejsu).
-    private static final int PW = 620;
-    private static final int PH = 320;
+    private static final int PW = 660;
+    private static final int PH = 390;
 
-    // Kolory jak w launcherze 2.0 (prawie czarny fiolet, jeden akcent)
-    private static final int PANEL = 0xF60E0A17;
-    private static final int SIDEBAR = 0xFF0A0711;
-    private static final int CARD = 0xFF15111F;
-    private static final int CARD_HOVER = 0xFF1C1629;
-    private static final int LINE = 0x14FFFFFF;
-    private static final int TEXT = 0xFFF3F0FA;
-    private static final int MUTED = 0xFFA59DBB;
-    private static final int DIM = 0xFF6F6787;
+    // Kolory jak w launcherze 3.0 („Smocze Oko”): granatowa czerń, indygo i lawenda
+    private static final int PANEL = 0xD0090716;
+    private static final int SIDEBAR = 0x9004030C;
+    private static final int CARD = 0x0AFFFFFF;
+    private static final int CARD_HOVER = 0x14FFFFFF;
+    private static final int LINE = 0x22A5B4FC;
+    private static final int LINE2 = 0x3AA5B4FC;
+    private static final int TEXT = 0xFFEEF0FF;
+    private static final int MUTED = 0xFF9B97C4;
+    private static final int SOFT = 0xFFB3AFD9;
+    private static final int DIM = 0xFF6E6A94;
+    private static final int KICK = 0xFFA5B4FC;
+    private static final int PINK = 0xFFE879F9;
 
     private final List<Hit> hits = new ArrayList<>();
     private final Map<String, Float> anims = new HashMap<>();
@@ -309,12 +313,71 @@ public final class GuiController {
         }
     }
 
-    /** Przełącznik jak w launcherze: zaokrąglony tor i okrągła gałka. */
+    /** Przełącznik jak w launcherze: zaokrąglony tor (indygo → fiolet) i biała gałka z cieniem. */
     private void toggle(Gfx g, int x, int y, float on, float extra) {
-        if (on > 0.02f) round(g, x - 2, y - 2, x + 22, y + 14, 8, a(Theme.accent((int) (50 * on)), extra));
-        round(g, x, y, x + 20, y + 12, 6, a(lerpColor(0xFF2A2340, deep(), on), extra));
-        int kx = x + 2 + (int) (on * 8);
-        round(g, kx, y + 2, kx + 8, y + 10, 4, a(lerpColor(0xFF8A82A0, 0xFFFFFFFF, on), extra));
+        if (on > 0.02f) round(g, x - 2, y - 2, x + 22, y + 14, 8, a(0x006366F1 | ((int) (60 * on) << 24), extra));
+        if (on > 0.02f) roundH(g, x, y, x + 20, y + 12, 6, a(0xFF6366F1, extra * on), a(0xFF8B5CF6, extra * on));
+        if (on < 0.98f) round(g, x, y, x + 20, y + 12, 6, a(0x24FFFFFF, extra * (1 - on)));
+        int kx = x + 2 + (int) (on * 8 + 0.5f);
+        round(g, kx, y + 3, kx + 8, y + 11, 4, a(0x55000000, extra));
+        round(g, kx, y + 2, kx + 8, y + 10, 4, a(0xFFFFFFFF, extra));
+    }
+
+    /** Zaokrąglony prostokąt z pionowym przejściem kolorów (góra → dół). */
+    private void roundV(Gfx g, int x1, int y1, int x2, int y2, int r, int top, int bottom) {
+        if (x2 <= x1 || y2 <= y1) return;
+        r = Math.min(r, Math.min((x2 - x1) / 2, (y2 - y1) / 2));
+        int hgt = y2 - y1;
+        for (int i = 0; i < hgt; i++) {
+            int row = i < r ? i : (i >= hgt - r ? hgt - 1 - i : -1);
+            int in = row >= 0 ? inset(r, row) : 0;
+            int c = lerpColor(top, bottom, hgt <= 1 ? 0 : i / (float) (hgt - 1));
+            if ((c >>> 24) == 0) continue;
+            g.fill(x1 + in, y1 + i, x2 - in, y1 + i + 1, c);
+        }
+    }
+
+    /** Zaokrąglony prostokąt z poziomym przejściem kolorów (lewo → prawo). Rogi kolumna po kolumnie, środek paskami. */
+    private void roundH(Gfx g, int x1, int y1, int x2, int y2, int r, int left, int right) {
+        if (x2 <= x1 || y2 <= y1) return;
+        r = Math.min(r, Math.min((x2 - x1) / 2, (y2 - y1) / 2));
+        int wid = x2 - x1;
+        int cx = 0;
+        while (cx < wid) {
+            int edge = Math.min(cx, wid - 1 - cx);
+            int cw = edge < r ? 1 : Math.max(1, Math.min(4, wid - r - cx));
+            int in = 0;
+            if (edge < r) { // ile pikseli odjąć od góry/dołu w tej kolumnie rogu
+                while (in < r && inset(r, in) > edge) in++;
+            }
+            int c = lerpColor(left, right, (cx + cw / 2f) / wid);
+            g.fill(x1 + cx, y1 + in, x1 + cx + cw, y2 - in, c);
+            cx += cw;
+        }
+    }
+
+    /** Miękki cień pod kartą – kilka coraz szerszych, prawie przezroczystych warstw. */
+    private void shadow(Gfx g, int x1, int y1, int x2, int y2, int r, int size, float strength) {
+        for (int i = size; i >= 1; i -= Math.max(1, size / 5)) {
+            float k = 1f - i / (float) (size + 1);
+            round(g, x1 - i, y1 - i + size / 3, x2 + i, y2 + i + size / 3, r + i, a(((int) (26 * k * strength) << 24)));
+        }
+    }
+
+    /** Tekst rozstrzelony (np. „MENU VOID” nad nagłówkiem). */
+    private void kicker(Gfx g, String s, int x, int y, int c) {
+        int cx = x;
+        for (int i = 0; i < s.length(); i++) {
+            String ch = String.valueOf(s.charAt(i));
+            bold(g, ch, cx, y, c);
+            cx += bw(g, ch) + 1;
+        }
+    }
+
+    private static int kickerW(Gfx g, String s) {
+        int w = 0;
+        for (int i = 0; i < s.length(); i++) w += bw(g, String.valueOf(s.charAt(i))) + 1;
+        return w;
     }
 
     /** Pikselowe ikony modułów 5×5. */
@@ -362,28 +425,33 @@ public final class GuiController {
         ICONS.put("motionblur", new int[]{0b00111, 0b01110, 0b11100, 0b01110, 0b00111});
     }
 
-    private static final int[] TILE_COLORS = {0xFFC084FC, 0xFFE9D5FF, 0xFFD946EF, 0xFFA78BFA, 0xFFF0ABFC, 0xFF8B5CF6, 0xFFDDD6FE};
+    private static final int[] TILE_COLORS = {0xFF818CF8, 0xFFA78BFA, 0xFFC084FC, 0xFF6366F1, 0xFFE879F9, 0xFF67E8F9, 0xFF8B5CF6};
 
     // ───────────── Tło ─────────────
 
-    private static int deep() { return lerpColor(Theme.accent(), 0xFF5B21B6, 0.45f); }
+    private static int deep() { return lerpColor(Theme.accent(), 0xFF6D28D9, 0.45f); }
 
     private void background(Gfx g) {
-        g.gradient(0, 0, width, height, a(0xB80A0614), a(0xE6040209));
+        g.gradient(0, 0, width, height, a(0xC8070512), a(0xEE030209));
         long t = System.currentTimeMillis();
-        // delikatna zorza u góry
-        for (int i = 0; i < 3; i++) {
-            int y0 = (int) (height * 0.12 + i * 10 + Math.sin(t / 3000.0 + i) * 6);
-            g.gradient(0, y0, width, y0 + 26, a(Theme.accent(0)), a(Theme.accent(10 - i * 3)));
-            g.gradient(0, y0 + 26, width, y0 + 52, a(Theme.accent(10 - i * 3)), a(Theme.accent(0)));
+        // smocze oko za menu (jak w launcherze) – tekstury nie umieją przezroczystości, więc pokazujemy je po otwarciu
+        if (alpha > 0.6f) {
+            int ew = Math.max(width, (int) (height * 1.55f));
+            int eh = ew * 630 / 1024;
+            float breathe = 1f + 0.012f * (float) Math.sin(t / 1400.0);
+            int bw = (int) (ew * breathe), bh = (int) (eh * breathe);
+            g.image("voidclient:textures/gui/menu_eye.png", (width - bw) / 2, (height - bh) / 2 - height / 20, bw, bh, 1024, 630);
+            g.fill(0, 0, width, height, a(0x70050310));
         }
         // gwiazdy
-        for (int i = 0; i < 60; i++) {
+        for (int i = 0; i < 70; i++) {
             int sx = (int) (((i * 9301 + 49297) % 233280) / 233280f * width);
             int sy = (int) (((i * 4271 + 1013) % 100000) / 100000f * height);
             float tw = 0.3f + 0.7f * (0.5f + 0.5f * (float) Math.sin(t / 900.0 + i * 1.7));
-            g.fill(sx, sy, sx + 1, sy + 1, a(i % 4 == 0 ? 0xFFF0ABFC : 0xFFE9D5FF, 0.45f * tw));
+            g.fill(sx, sy, sx + 1, sy + 1, a(i % 4 == 0 ? 0xFFC7D2FE : 0xFFEEF0FF, 0.5f * tw));
         }
+        // winieta u dołu
+        g.gradient(0, height * 2 / 3, width, height, a(0x00000000), a(0x90000000));
     }
 
     // ───────────── Główne rysowanie ─────────────
@@ -395,6 +463,8 @@ public final class GuiController {
         width = w;
         height = h;
         lastGfx = g;
+        lastMx = mx;
+        lastMy = my;
         hits.clear();
         alpha = openProgress();
 
@@ -421,182 +491,281 @@ public final class GuiController {
     }
 
     /** Wymiary panelu – dopasowane do okna (małe okno / duża skala GUI). */
-    private int panelW() { return Math.max(320, Math.min(PW, width - 20)); }
-    private int panelH() { return Math.max(210, Math.min(PH, height - 46)); }
+    private int panelW() { return Math.max(320, Math.min(PW, width - 24)); }
+    private int panelH() { return Math.max(210, Math.min(PH, height - 34)); }
 
-    private static final int SIDE_W = 112;
     private static final int RIGHT_W = 150;
 
-    private boolean showRight() { return panelW() >= 540 && tab.modules() || panelW() >= 540 && tab == Tab.LOOK && lookSub == 0; }
+    private int railW() { return panelH() >= 300 ? 60 : 56; }
+
+    private boolean showRight() { return panelW() >= 500 && tab.modules() || panelW() >= 500 && tab == Tab.LOOK && lookSub == 0; }
+
+    // ── Pasek boczny: 5 grup jak w launcherze ──
+    private static final String[] GROUPS = {"Moduły", "Wygląd", "Znajomi", "Narzędzia", "Opcje"};
+    private static final String[] KICKERS = {"MENU VOID", "TWÓJ WYGLĄD", "VOID CLIENT", "NARZĘDZIA", "USTAWIENIA"};
+    private static final String[][] GROUP_ICONS = {
+            {".##...##.", "#..#.#..#", "#..#.#..#", ".##...##.", ".........", ".##...##.", "#..#.#..#", "#..#.#..#", ".##...##."},
+            {"....#....", "....#....", "...###...", "#########", ".#######.", "..#####..", "..##.##..", ".##...##.", ".#.....#."},
+            {"..##.....", ".#..#..#.", ".#..#.#.#", "..##...#.", ".......#.", ".####....", "#....#.##", "#....##..", "######..#"},
+            {".#######.", "#.......#", "#.#####.#", "#.......#", "#.#.#.#.#", "#.......#", "#.#.#.#.#", "#.......#", ".#######."},
+            {"..#......", "#########", "..#......", "......#..", "#########", "......#..", "...#.....", "#########", "...#....."}};
+    private static Tab lastModTab = Tab.ALL, lastToolTab = Tab.WAYPOINTS;
+
+    private static int groupOf(Tab t) {
+        switch (t) {
+            case LOOK: return 1;
+            case FRIENDS: return 2;
+            case WAYPOINTS: case AUTOTEXT: case CALC: return 3;
+            case OPTIONS: return 4;
+            default: return 0;
+        }
+    }
+
+    private static Tab[] groupTabs(int gr) {
+        switch (gr) {
+            case 0: return new Tab[]{Tab.ALL, Tab.HUD, Tab.COMBAT, Tab.GAME};
+            case 3: return new Tab[]{Tab.WAYPOINTS, Tab.AUTOTEXT, Tab.CALC};
+            default: return null;
+        }
+    }
+
+    private void openGroup(int gr) {
+        switch (gr) {
+            case 0: switchTab(lastModTab); break;
+            case 1: switchTab(Tab.LOOK); break;
+            case 2: switchTab(Tab.FRIENDS); break;
+            case 3: switchTab(lastToolTab); break;
+            default: switchTab(Tab.OPTIONS);
+        }
+    }
+
+    private void iconS(Gfx g, String[] rows, int x, int y, int c) {
+        for (int r = 0; r < rows.length; r++) {
+            String row = rows[r];
+            int run = -1;
+            for (int b = 0; b <= row.length(); b++) {
+                boolean on = b < row.length() && row.charAt(b) == '#';
+                if (on && run < 0) run = b;
+                if (!on && run >= 0) { g.fill(x + run, y + r, x + b, y + r + 1, c); run = -1; }
+            }
+        }
+    }
+
+    /** Pigułka: pełna jasna (wybrana) albo obrys (pozostałe). Zwraca szerokość. */
+    private int pill(Gfx g, int mx, int my, int x, int y, String label, String count, boolean on, String key, Runnable click, String tip) {
+        int h = 15;
+        int w = tw(g, label) + (count != null ? bw(g, count) + 4 : 0) + 16;
+        boolean hov = mx >= x && mx < x + w && my >= y && my < y + h;
+        float hv = anim("pill" + key, hov && !on ? 1 : 0, 14f);
+        if (on) round(g, x, y, x + w, y + h, 7, a(TEXT));
+        else {
+            if (hv > 0.01f) round(g, x, y, x + w, y + h, 7, a(0x10FFFFFF, hv));
+            roundOutline(g, x, y, x + w, y + h, 7, a(lerpColor(LINE2, 0x80A5B4FC, hv)));
+        }
+        text(g, label, x + 8, y + 4, on ? 0xFF14112E : lerpColor(SOFT, TEXT, hv), false);
+        if (count != null) bold(g, count, x + 8 + tw(g, label) + 4, y + 4, on ? 0xFF6366F1 : KICK);
+        hits.add(new Hit(x, y, x + w, y + h, click, tip));
+        return w;
+    }
 
     private void renderPanel(Gfx g, int mx, int my) {
         int pw = panelW(), ph = panelH();
         int px = (width - pw) / 2;
-        int py = (height - ph) / 2 - 6 + (int) ((1f - alpha) * 14);
+        int py = (height - ph) / 2 - 7 + (int) ((1f - alpha) * 12);
         long nowMs = System.currentTimeMillis();
 
-        // ── szklany panel ──
-        round(g, px - 6, py - 6, px + pw + 6, py + ph + 6, 16, a(0x22000000));
-        round(g, px - 1, py - 1, px + pw + 1, py + ph + 1, 12, a(0x1CFFFFFF));
-        round(g, px, py, px + pw, py + ph, 11, a(PANEL));
-        g.gradient(px + 4, py + 1, px + pw - 4, py + 40, a(0x10FFFFFF), a(0x00FFFFFF));
+        // ── szklany panel z miękkim cieniem ──
+        shadow(g, px, py, px + pw, py + ph, 14, 14, alpha);
+        round(g, px, py, px + pw, py + ph, 14, a(PANEL));
+        roundOutline(g, px, py, px + pw, py + ph, 14, a(0x36A5B4FC));
+        roundOutline(g, px + 1, py + 1, px + pw - 1, py + ph - 1, 13, a(0x08FFFFFF));
 
-        // ── pasek boczny ──
-        int sbx = px, sbw = SIDE_W;
-        round(g, sbx + 1, py + 1, sbx + sbw, py + ph - 1, 10, a(SIDEBAR));
-        g.fill(sbx + sbw - 1, py + 1, sbx + sbw, py + ph - 1, a(LINE));
+        // ── pasek boczny z ikonami ──
+        int rw = railW(), rx = px;
+        roundV(g, rx + 1, py + 1, rx + rw, py + ph - 1, 13, a(SIDEBAR), a(SIDEBAR));
+        g.fill(rx + rw, py + 1, rx + rw + 1, py + ph - 1, a(0x1FA5B4FC));
 
-        // logo + nazwa
-        int lx = sbx + 12, ly = py + 13;
-        float pulse = 0.5f + 0.5f * (float) Math.sin(nowMs / 520.0);
-        round(g, lx - 2, ly - 2, lx + 20, ly + 20, 7, a(Theme.accent((int) (40 + 50 * pulse))));
-        if (alpha > 0.55f) g.logo(lx, ly, 18);
-        bold(g, "VOID", lx + 25, ly + 1, TEXT);
-        text(g, "Client 3.0", lx + 25, ly + 11, DIM, false);
+        // logo z obręczą i pulsującą poświatą
+        int ls = rw >= 60 ? 28 : 24, lx = rx + (rw - ls) / 2, ly = py + 11;
+        float pulse = 0.5f + 0.5f * (float) Math.sin(nowMs / 700.0);
+        round(g, lx - 5, ly - 5, lx + ls + 5, ly + ls + 5, 11, a(0x006366F1 | ((int) (30 + 40 * pulse) << 24)));
+        roundV(g, lx - 1, ly - 1, lx + ls + 1, ly + ls + 1, 8, a(0xFFC7D2FE), a(0xFF7C3AED));
+        round(g, lx, ly, lx + ls, ly + ls, 7, a(0xFF0C0A22));
+        if (alpha > 0.55f) g.logo(lx, ly, ls);
 
-        // zakładki z przesuwanym podświetleniem
-        Tab[] tabs = Tab.values();
-        int listY = ly + 32;
-        int step = Math.max(15, Math.min(22, (py + ph - 6 - listY) / tabs.length)); // mało miejsca (duża skala GUI) – ciaśniej
-        int rowH = step - 2, rowGap = 2, ty0 = (rowH - 8) / 2;
-        float iy = anim("sideY", listY + tab.ordinal() * (rowH + rowGap), 16f);
-        round(g, sbx + 7, (int) iy, sbx + sbw - 8, (int) iy + rowH, 6, a(Theme.accent(36)));
-        round(g, sbx + 7, (int) iy + 5, sbx + 9, (int) iy + rowH - 5, 1, a(Theme.accent(255)));
-        for (int i = 0; i < tabs.length; i++) {
-            Tab t = tabs[i];
-            int ry = listY + i * (rowH + rowGap);
-            boolean hover = mx >= sbx + 7 && mx < sbx + sbw - 8 && my >= ry && my < ry + rowH;
-            float hv = anim("side" + i, hover && t != tab ? 1 : 0, 14f);
-            if (hv > 0.01f) round(g, sbx + 7, ry, sbx + sbw - 8, ry + rowH, 6, a(0x12FFFFFF, hv));
-            boolean act = t == tab;
-            int col = act ? 0xFFFFFFFF : lerpColor(MUTED, TEXT, hv);
-            int ix = sbx + 15 + (int) (hv * 1.5f);
-            icon(g, t.icon, ix, ry + ty0 + 1, 1, a(act ? Theme.accent() : col));
-            text(g, t.label, ix + 11, ry + ty0, col, false);
-            String cnt = t.modules() || t == Tab.LOOK ? String.valueOf(modulesOf(t).size())
-                    : t == Tab.WAYPOINTS && VoidCore.game().hasPlayer() ? String.valueOf(Waypoints.here(VoidCore.game()).size())
-                    : t == Tab.FRIENDS && FriendChat.unreadTotal() > 0 ? "✉ " + FriendChat.unreadTotal() : "";
-            if (!cnt.isEmpty()) text(g, cnt, sbx + sbw - 15 - tw(g, cnt), ry + ty0, act ? MUTED : DIM, false);
-            hits.add(new Hit(sbx + 7, ry, sbx + sbw - 8, ry + rowH, () -> switchTab(t), t.subtitle));
+        int group = groupOf(tab);
+        int itemH = rw >= 60 ? 36 : 30, itemW = rw - 10;
+        int listY = ly + ls + 12;
+        int avail = py + ph - 18 - listY;
+        if (avail < GROUPS.length * itemH) itemH = Math.max(24, avail / GROUPS.length);
+        boolean labels = itemH >= 27;
+        float iy = anim("railY", listY + group * (itemH + 2), 16f);
+        roundV(g, rx + 5, (int) iy, rx + 5 + itemW, (int) iy + itemH, 9, a(0x736366F1), a(0x407C3AED));
+        roundOutline(g, rx + 5, (int) iy, rx + 5 + itemW, (int) iy + itemH, 9, a(0x30C7D2FE));
+        for (int i = 0; i < GROUPS.length; i++) {
+            final int gi = i;
+            int ry = listY + i * (itemH + 2);
+            boolean act = i == group;
+            boolean hover = mx >= rx + 5 && mx < rx + 5 + itemW && my >= ry && my < ry + itemH;
+            float hv = anim("rail" + i, hover && !act ? 1 : 0, 14f);
+            if (hv > 0.01f) round(g, rx + 5, ry, rx + 5 + itemW, ry + itemH, 9, a(0x246366F1, hv));
+            int col = act ? 0xFFFFFFFF : lerpColor(MUTED, 0xFFFFFFFF, hv);
+            int icy = labels ? ry + (itemH - 9 - 11) / 2 : ry + (itemH - 9) / 2;
+            iconS(g, GROUP_ICONS[i], rx + (rw - 9) / 2, icy, a(col));
+            if (labels) {
+                String lb = GROUPS[i];
+                int lw = tw(g, lb);
+                if (lw > itemW - 2) { lb = ellipsis(g, lb, itemW - 2); lw = tw(g, lb); }
+                text(g, lb, rx + (rw - lw) / 2, icy + 12, col, false);
+            }
+            if (i == 2 && FriendChat.unreadTotal() > 0) {
+                String n = String.valueOf(Math.min(99, FriendChat.unreadTotal()));
+                int bx = rx + rw / 2 + 4, by = ry + 3, bwid = Math.max(9, bw(g, n) + 5);
+                round(g, bx, by, bx + bwid, by + 9, 4, a(PINK));
+                bold(g, n, bx + (bwid - bw(g, n)) / 2, by + 1, 0xFF1E0B2E);
+            }
+            hits.add(new Hit(rx + 5, ry, rx + 5 + itemW, ry + itemH, () -> openGroup(gi), GROUPS[i]));
         }
-        // karta na dole paska
-        int cardY = py + ph - 34;
-        if (listY + tabs.length * (rowH + rowGap) < cardY - 4) {
-            round(g, sbx + 7, cardY, sbx + sbw - 8, py + ph - 8, 7, a(0xFF15101F));
-            text(g, "by: 1nonly $", sbx + 14, cardY + 5, TEXT, false);
-            text(g, "Prawy Shift – menu", sbx + 14, cardY + 15, DIM, false);
-        }
+        String ver = "v3.0";
+        text(g, ver, rx + (rw - tw(g, ver)) / 2, py + ph - 14, DIM, false);
 
         // ── środek ──
         boolean right = showRight();
-        int cx = px + sbw + 12;
-        int cxR = px + pw - (right ? RIGHT_W + 12 : 12);
+        int pad = pw >= 520 ? 16 : 12;
+        int cx = px + rw + pad;
+        int cxR = px + pw - pad;
         int cw = cxR - cx;
-        int ty = py + 12;
+        int ty = py + (ph >= 280 ? 14 : 10);
 
-        String head = tab.label;
-        bold(g, head, cx, ty + 2, TEXT);
-        String chip = chipText();
-        if (!chip.isEmpty()) text(g, chip, cx + bw(g, head) + 8, ty + 3, DIM, false);
+        // nagłówek: rozstrzelony napis i duży tytuł
+        boolean bigHead = ph >= 250;
+        String head = group == 0 ? "Moduły" : group == 1 ? (lookSub == 0 ? "Wygląd" : LOOK_SUBS[lookSub]) : group == 3 ? tab.label : GROUPS[group];
+        int titleY = ty;
+        if (bigHead) { kicker(g, KICKERS[group], cx, ty, KICK); titleY = ty + 11; }
+        g.headText(head, cx, titleY, a(TEXT));
+        int headW = g.headWidth(head);
+        int headBottom = titleY + 16;
 
         // wyszukiwarka (moduły)
         boolean searchable = tab.modules() || (tab == Tab.LOOK && lookSub == 0);
-        int sw = Math.min(130, cw - bw(g, head) - tw(g, chip) - 24);
-        if (sw > 60 && searchable) {
-            int sx = cxR - sw;
+        int sw = Math.min(140, cw - headW - 20);
+        if (sw > 70 && searchable) {
+            int sx = cxR - sw, sy = headBottom - 18;
             boolean focus = !search.isEmpty();
-            round(g, sx, ty - 2, cxR, ty + 15, 6, a(0xFF0B0814));
-            roundOutline(g, sx, ty - 2, cxR, ty + 15, 6, a(focus ? Theme.accent(200) : LINE));
-            icon(g, new int[]{0b11100, 0b10100, 0b11100, 0b00010, 0b00001}, sx + 6, ty + 4, 1, a(focus ? Theme.accent() : DIM));
+            round(g, sx, sy, cxR, sy + 18, 7, a(0x0BFFFFFF));
+            roundOutline(g, sx, sy, cxR, sy + 18, 7, a(focus ? 0xB0A5B4FC : 0x2EA5B4FC));
+            iconS(g, new String[]{".###.", "#...#", "#...#", "#...#", ".###.", "....##"}, sx + 7, sy + 6, a(focus ? KICK : MUTED));
             boolean blink = (nowMs / 500) % 2 == 0;
             if (search.isEmpty()) {
-                text(g, ellipsis(g, "Szukaj modułu…", sw - 22), sx + 15, ty + 3, DIM, false);
+                text(g, ellipsis(g, "Szukaj modułu…", sw - 24), sx + 17, sy + 5, MUTED, false);
             } else {
                 String fit = search;
-                while (tw(g, fit) > sw - 26 && fit.length() > 1) fit = fit.substring(1);
-                text(g, fit, sx + 15, ty + 3, TEXT, false);
-                if (blink) g.fill(sx + 16 + tw(g, fit), ty + 1, sx + 17 + tw(g, fit), ty + 12, a(TEXT));
+                while (tw(g, fit) > sw - 28 && fit.length() > 1) fit = fit.substring(1);
+                text(g, fit, sx + 17, sy + 5, TEXT, false);
+                if (blink) g.fill(sx + 18 + tw(g, fit), sy + 4, sx + 19 + tw(g, fit), sy + 14, a(TEXT));
             }
-            hits.add(new Hit(sx, ty - 2, cxR, ty + 15, () -> { if (!searchable) switchTab(Tab.ALL); }, "Zacznij pisać, żeby wyszukać moduł"));
+            hits.add(new Hit(sx, sy, cxR, sy + 18, () -> { }, "Zacznij pisać, żeby wyszukać moduł"));
         }
 
-        // pigułki: filtr kart albo podzakładki Wyglądu
-        int pyl = ty + 22;
-        String[] pills = tab.modules() ? new String[]{"Wszystkie", "Włączone", "Wyłączone"} : tab == Tab.LOOK ? LOOK_SUBS : null;
+        // pigułki: kategorie modułów, podzakładki Wyglądu albo narzędzia
+        int pyl = headBottom + (bigHead ? 8 : 6);
         int top;
-        if (pills != null) {
+        Tab[] gt = groupTabs(group);
+        if (gt != null || tab == Tab.LOOK) {
             int pxl = cx;
-            int cur = tab == Tab.LOOK ? lookSub : filter;
-            for (int i = 0; i < pills.length; i++) {
-                final int idx = i;
-                int pwid = tw(g, pills[i]) + 14;
-                boolean on = i == cur;
-                boolean hov = mx >= pxl && mx < pxl + pwid && my >= pyl && my < pyl + 15;
-                float hv = anim("pill" + i, hov && !on ? 1 : 0, 14f);
-                round(g, pxl, pyl, pxl + pwid, pyl + 15, 5, a(on ? 0xFFF3F0FA : lerpColor(0x0DFFFFFF, 0x1CFFFFFF, hv)));
-                if (!on) roundOutline(g, pxl, pyl, pxl + pwid, pyl + 15, 5, a(LINE));
-                text(g, pills[i], pxl + 7, pyl + 4, on ? 0xFF120E1C : MUTED, false);
-                hits.add(new Hit(pxl, pyl, pxl + pwid, pyl + 15, () -> {
-                    if (tab == Tab.LOOK) { lookSub = idx; scroll = 0; anims.put("scroll", 0f); tabChangedAt = System.currentTimeMillis(); }
-                    else { filter = idx; tabChangedAt = System.currentTimeMillis(); }
-                }, null));
-                pxl += pwid + 4;
+            if (gt != null) {
+                for (Tab t : gt) {
+                    String cnt = t.modules() ? String.valueOf(modulesOf(t).size()) : t == Tab.WAYPOINTS && VoidCore.game().hasPlayer() ? String.valueOf(Waypoints.here(VoidCore.game()).size()) : null;
+                    if (pxl + tw(g, t.label) + 30 > cxR - (group == 0 ? 90 : 0)) cnt = null;
+                    pxl += pill(g, mx, my, pxl, pyl, t.label, cnt, t == tab, "g" + t.ordinal(), () -> switchTab(t), t.subtitle) + 5;
+                }
+            } else {
+                for (int i = 0; i < LOOK_SUBS.length; i++) {
+                    final int idx = i;
+                    pxl += pill(g, mx, my, pxl, pyl, LOOK_SUBS[i], null, i == lookSub, "l" + i, () -> {
+                        lookSub = idx; scroll = 0; anims.put("scroll", 0f); tabChangedAt = System.currentTimeMillis();
+                    }, null) + 5;
+                }
             }
-            top = pyl + 22;
+            // licznik włączonych – klik zmienia filtr
+            if (searchable) {
+                String chip = filter == 1 ? "Tylko włączone" : filter == 2 ? "Tylko wyłączone" : chipText();
+                int cwid = tw(g, chip);
+                int chx = cxR - cwid;
+                if (chx > pxl + 4) {
+                    boolean hov = mx >= chx - 4 && mx < cxR && my >= pyl && my < pyl + 15;
+                    text(g, chip, chx, pyl + 4, filter != 0 ? KICK : hov ? TEXT : MUTED, false);
+                    if (filter != 0) g.fill(chx, pyl + 13, cxR, pyl + 14, a(0x80A5B4FC));
+                    hits.add(new Hit(chx - 4, pyl, cxR, pyl + 15, () -> { filter = (filter + 1) % 3; tabChangedAt = System.currentTimeMillis(); },
+                            "Kliknij, żeby pokazać tylko włączone albo wyłączone"));
+                }
+            }
+            top = pyl + 23;
         } else {
-            g.fill(cx, ty + 20, cxR, ty + 21, a(LINE));
-            top = ty + 27;
+            String chip = chipText();
+            if (!chip.isEmpty()) text(g, chip, cxR - tw(g, chip), headBottom - 10, MUTED, false);
+            top = headBottom + 10;
         }
 
         // ── treść ──
-        int ch = py + ph - 10 - top;
+        int ch = py + ph - 12 - top;
         int sc = (int) anim("scroll", scroll, 18f);
-        g.scissor(cx - 3, top, cxR + 3, top + ch);
+        int contentR = right ? cxR - RIGHT_W - 10 : cxR;
+        int ccw = contentR - cx;
+        g.scissor(cx - 3, top - 2, contentR + 3, top + ch);
         int contentH;
         switch (tab) {
-            case OPTIONS: contentH = renderOptions(g, mx, my, cx, top - sc, cw, top, top + ch); break;
-            case AUTOTEXT: contentH = renderAutoText(g, mx, my, cx, top - sc, cw, top, top + ch); break;
-            case WAYPOINTS: contentH = renderWaypoints(g, mx, my, cx, top - sc, cw, top, top + ch); break;
-            case FRIENDS: contentH = renderFriends(g, mx, my, cx, cw, top, top + ch); break;
-            case CALC: contentH = renderCalc(g, mx, my, cx, top - sc, cw, top, top + ch); break;
+            case OPTIONS: contentH = renderOptions(g, mx, my, cx, top - sc, ccw, top, top + ch); break;
+            case AUTOTEXT: contentH = renderAutoText(g, mx, my, cx, top - sc, ccw, top, top + ch); break;
+            case WAYPOINTS: contentH = renderWaypoints(g, mx, my, cx, top - sc, ccw, top, top + ch); break;
+            case FRIENDS: contentH = renderFriends(g, mx, my, cx, ccw, top, top + ch); break;
+            case CALC: contentH = renderCalc(g, mx, my, cx, top - sc, ccw, top, top + ch); break;
             case LOOK:
-                if (lookSub == 1) contentH = renderCosmetics(g, mx, my, cx, top - sc, cw, top, top + ch);
-                else if (lookSub == 2) contentH = renderSky(g, mx, my, cx, top - sc, cw, top, top + ch);
-                else if (lookSub == 3) contentH = renderLook(g, mx, my, cx, top - sc, cw, top, top + ch);
-                else if (lookSub == 4) contentH = renderView(g, mx, my, cx, top - sc, cw, top, top + ch);
-                else contentH = renderModules(g, mx, my, cx, top - sc, cw, top, top + ch, tab);
+                if (lookSub == 1) contentH = renderCosmetics(g, mx, my, cx, top - sc, ccw, top, top + ch);
+                else if (lookSub == 2) contentH = renderSky(g, mx, my, cx, top - sc, ccw, top, top + ch);
+                else if (lookSub == 3) contentH = renderLook(g, mx, my, cx, top - sc, ccw, top, top + ch);
+                else if (lookSub == 4) contentH = renderView(g, mx, my, cx, top - sc, ccw, top, top + ch);
+                else contentH = renderModules(g, mx, my, cx, top - sc, ccw, top, top + ch, tab);
                 break;
-            default: contentH = renderModules(g, mx, my, cx, top - sc, cw, top, top + ch, tab);
+            default: contentH = renderModules(g, mx, my, cx, top - sc, ccw, top, top + ch, tab);
         }
         g.noScissor();
         maxScroll = Math.max(0, contentH - ch);
         if (maxScroll > 0) {
             int barH = Math.max(16, ch * ch / Math.max(1, contentH));
             int barY = top + (int) ((ch - barH) * (sc / (float) maxScroll));
-            round(g, cxR + 4, barY, cxR + 6, barY + barH, 1, a(Theme.accent(120)));
+            round(g, contentR + 4, top, contentR + 6, top + ch, 1, a(0x10FFFFFF));
+            round(g, contentR + 4, barY, contentR + 6, barY + barH, 1, a(0xB0818CF8));
         }
-        g.gradient(cx - 3, top + ch - 8, cxR + 3, top + ch, a(PANEL & 0x00FFFFFF), a(PANEL));
 
         // ── panel ustawień po prawej ──
-        if (right) renderSettingsPanel(g, mx, my, px + pw - RIGHT_W, py, RIGHT_W, ph);
+        if (right) renderSettingsPanel(g, mx, my, cxR - RIGHT_W, top - 1, RIGHT_W, py + ph - 12 - top + 1);
 
-        // ── podpowiedź pod panelem ──
-        String tip = tab == Tab.AUTOTEXT ? "Kliknij pole i wpisz tekst. Klawisz: Sterowanie → Void Client."
-                : tab == Tab.CALC ? "Pisz od razu: 64*27, 1000/64, sqrt(2), 5k · Enter – zapamiętaj wynik"
-                : tab == Tab.FRIENDS ? "Kliknij znajomego, potem pole na dole i pisz · Enter – wyślij"
-                : tab == Tab.WAYPOINTS ? "Kliknij waypoint, żeby go edytować · B w grze – nowy waypoint"
-                : tab == Tab.LOOK && lookSub == 1 ? "Kliknij, żeby założyć albo zdjąć – zapisuje się na koncie (F5 – zobacz siebie)"
-                : tab == Tab.LOOK && lookSub == 2 ? "Kliknij niebo, żeby je ustawić – gra przeładuje zasoby"
-                : tab == Tab.LOOK && lookSub >= 3 ? "Kliknij wartość, żeby ją zmienić – zmiany widać od razu"
-                : tab == Tab.OPTIONS ? "Kliknij klawisz, a potem wciśnij nowy (Esc – anuluj, Backspace – usuń)"
-                : "Klik – włącz/wyłącz · prawy klik – ustawienia modułu · pisz, aby szukać";
+        // ── skróty / podpowiedź pod panelem ──
+        String tip = null;
         if (binding != null) tip = "Wciśnij klawisz albo przycisk myszy… (Esc – anuluj, Backspace – usuń)";
         for (Hit h : hits) if (h.tooltip != null && h.contains(mx, my)) tip = h.tooltip;
-        tip = ellipsis(g, tip, pw - 20);
-        int tipW = tw(g, tip) + 16, fy = py + ph + 10;
-        if (fy + 14 < height) {
-            round(g, (width - tipW) / 2, fy, (width + tipW) / 2, fy + 15, 5, a(0xB0100B1A));
-            text(g, tip, (width - tipW) / 2 + 8, fy + 4, MUTED, false);
+        int fy = py + ph + 9;
+        if (fy + 10 < height) {
+            if (tip != null) {
+                text(g, ellipsis(g, tip, pw - 4), px + 2, fy, SOFT, false);
+            } else {
+                String[][] keys = tab == Tab.AUTOTEXT ? new String[][]{{"Klik", "edytuj pole"}, {"Prawy Shift", "zamknij"}}
+                        : tab == Tab.CALC ? new String[][]{{"Pisz", "64*27, sqrt(2), 5k"}, {"Enter", "zapamiętaj wynik"}}
+                        : tab == Tab.FRIENDS ? new String[][]{{"Enter", "wyślij"}, {"Prawy Shift", "zamknij"}}
+                        : tab == Tab.WAYPOINTS ? new String[][]{{"Klik", "edytuj"}, {"B", "nowy waypoint"}}
+                        : tab == Tab.LOOK && lookSub == 1 ? new String[][]{{"Klik", "załóż / zdejmij"}, {"F5", "zobacz siebie"}, {"G", "koło emotek"}}
+                        : tab == Tab.OPTIONS ? new String[][]{{"Klik", "zmień klawisz"}, {"Esc", "anuluj"}}
+                        : new String[][]{{"Prawy Shift", "zamknij"}, {"Prawy klik", "ustawienia modułu"}, {"H", "edytor HUD"}, {"G", "koło emotek"}};
+                int kx = px + 2;
+                for (String[] k : keys) {
+                    int need = bw(g, k[0]) + tw(g, " – " + k[1]) + 12;
+                    if (kx + need > px + pw) break;
+                    bold(g, k[0], kx, fy, TEXT);
+                    text(g, " – " + k[1], kx + bw(g, k[0]), fy, SOFT, false);
+                    kx += need;
+                }
+            }
         }
     }
 
@@ -629,6 +798,8 @@ public final class GuiController {
         if (t == tab) return;
         tab = t;
         lastTab = t;
+        if (t.modules()) lastModTab = t;
+        if (groupOf(t) == 3) lastToolTab = t;
         chatTyping = false;
         if (t == Tab.FRIENDS) FriendChat.refreshSoon();
         if (t == Tab.CALC) chatTyping = false;
@@ -658,7 +829,7 @@ public final class GuiController {
             return 60;
         }
         if (selected == null || !list.contains(selected) && q.isEmpty() && filter == 0) selected = list.get(0);
-        int gap = 6;
+        int gap = 7;
         int cols = w >= 250 ? 2 : 1;
         int cardW = (w - gap * (cols - 1)) / cols;
         int cardH = 34;
@@ -674,20 +845,25 @@ public final class GuiController {
             float hv = anim("h" + m.id, hover ? 1 : 0, 14f);
             float on = anim("t" + m.id, m.isEnabled() ? 1 : 0, 12f);
             float sel = anim("s" + m.id, m == selected && showRight() ? 1 : 0, 12f);
+            int lift = (int) (hv * 1.5f + 0.5f);
+            cy -= lift;
 
-            int bg = lerpColor(lerpColor(CARD, CARD_HOVER, hv), lerpColor(CARD, deep(), 0.16f), on);
-            round(g, cx, cy, cx + cardW, cy + cardH, 7, a(bg, st));
-            roundOutline(g, cx, cy, cx + cardW, cy + cardH, 7, a(lerpColor(lerpColor(LINE, Theme.accent(70), on), Theme.accent(230), Math.max(sel, hv * 0.5f)), st));
+            int bg = lerpColor(lerpColor(CARD, CARD_HOVER, hv), 0x296366F1, sel);
+            if (hv > 0.05f) round(g, cx - 1, cy + 2, cx + cardW + 1, cy + cardH + 3, 11, a(0x30000000, st * hv));
+            round(g, cx, cy, cx + cardW, cy + cardH, 10, a(bg, st));
+            roundOutline(g, cx, cy, cx + cardW, cy + cardH, 10, a(lerpColor(lerpColor(0x21A5B4FC, 0x75A5B4FC, hv), 0x8CA5B4FC, sel), st));
 
-            // ikona w kafelku
-            int ts = 20, tx = cx + 7, tyy = cy + 7;
-            round(g, tx, tyy, tx + ts, tyy + ts, 6, a(lerpColor(0xFF221B31, lerpColor(deep(), 0xFF000000, 0.35f), on), st));
+            // ikona w kafelku – przejście koloru jak w launcherze
+            int ts = 22, tx = cx + 6, tyy = cy + (cardH - ts) / 2;
+            int tc = TILE_COLORS[Math.floorMod(m.id.hashCode(), TILE_COLORS.length)];
+            roundV(g, tx, tyy, tx + ts, tyy + ts, 7, a(lerpColor(0xFF2A2650, tc, 0.35f + 0.65f * on), st), a(lerpColor(0xFF15132E, 0xFF1E1B4B, on), st));
             int[] ic = ICONS.getOrDefault(m.id, Tab.ALL.icon);
-            icon(g, ic, tx + 5, tyy + 5, 2, a(lerpColor(MUTED, 0xFFFFFFFF, on), st));
-            int nx = tx + ts + 7, nw = cx + cardW - 34 - nx;
-            text(g, ellipsis(g, m.name, nw), nx, cy + 8, TEXT, false, st);
-            text(g, ellipsis(g, ok ? m.description : m.unavailableReason(), nw), nx, cy + 19, DIM, false, st);
-            toggle(g, cx + cardW - 28, cy + 11, on, st);
+            icon(g, ic, tx + 6, tyy + 6, 2, a(lerpColor(0xFF9B97C4, 0xFFFFFFFF, on), st));
+            int nx = tx + ts + 8, nw = cx + cardW - 32 - nx;
+            bold(g, ellipsis(g, m.name, nw), nx, cy + 8, TEXT, st);
+            text(g, ellipsis(g, ok ? m.description : m.unavailableReason(), nw), nx, cy + 19, MUTED, false, st);
+            toggle(g, cx + cardW - 27, cy + 11, on, st);
+            cy += lift;
 
             if (visible) {
                 hits.add(new Hit(cx, Math.max(cy, clipTop), cx + cardW, Math.min(cy + cardH, clipBottom), () -> {
@@ -704,18 +880,53 @@ public final class GuiController {
 
     // ───────────── Panel ustawień modułu ─────────────
 
+    private int sideScroll, sideMax, sideX1, sideY1, sideX2, sideY2;
+    private int lastMx, lastMy;
+    private Module sideFor;
+
+    /** Ramka panelu ustawień; gdy ustawień jest więcej niż miejsca, przewija się osobno kółkiem. */
     private void renderSettingsPanel(Gfx g, int mx, int my, int x, int y, int w, int h) {
-        g.fill(x, y + 10, x + 1, y + h - 10, a(LINE));
+        round(g, x, y, x + w, y + h, 12, a(0x166366F1));
+        roundOutline(g, x, y, x + w, y + h, 12, a(0x36A5B4FC));
+        sideX1 = x; sideY1 = y; sideX2 = x + w; sideY2 = y + h;
+        if (selected != sideFor) { sideFor = selected; sideScroll = 0; anims.put("sideScroll", 0f); }
+        sideScroll = Math.max(0, Math.min(sideScroll, sideMax));
+        int ss = (int) anim("sideScroll", sideScroll, 18f);
+        int before = hits.size();
+        g.scissor(x + 1, y + 2, x + w - 1, y + h - 2);
+        settingsBody(g, mx, my, x, y - ss, w, h);
+        g.noScissor();
+        int bottom = y - ss;
+        for (int i = before; i < hits.size(); i++) {
+            Hit hh = hits.get(i);
+            bottom = Math.max(bottom, hh.y2);
+            // klik poza widocznym fragmentem nie może trafić w ukryte ustawienie
+            if (hh.y1 < y || hh.y2 > y + h) hits.set(i, new Hit(hh.x1, Math.max(hh.y1, y), hh.x2, Math.min(hh.y2, y + h), hh.action, hh.tooltip).right(hh.right));
+        }
+        sideMax = Math.max(0, bottom + ss + 10 - (y + h));
+        if (sideMax > 0) {
+            int barH = Math.max(14, h * h / (h + sideMax));
+            int barY = y + 6 + (int) ((h - 12 - barH) * (ss / (float) sideMax));
+            round(g, x + w - 4, barY, x + w - 2, barY + barH, 1, a(0x90818CF8));
+        }
+    }
+
+    private void settingsBody(Gfx g, int mx, int my, int x, int y, int w, int h) {
         Module m = selected;
-        int ix = x + 12, iw = w - 24, yy = y + 14;
+        int ix = x + 11, iw = w - 22, yy = y + 11;
+        kicker(g, "USTAWIENIA", ix, yy, KICK);
+        yy += 12;
         if (m == null) {
             text(g, "Wybierz moduł", ix, yy, MUTED, false);
             return;
         }
-        bold(g, ellipsis(g, m.name, iw), ix, yy, TEXT);
-        yy += 12;
+        if (g.headWidth(m.name) <= iw) { g.headText(m.name, ix, yy, a(TEXT)); yy += 17; }
+        else {
+            for (String line : wrap(g, m.name, iw, 2)) { bold(g, line, ix, yy, TEXT); yy += 10; }
+            yy += 2;
+        }
         for (String line : wrap(g, m.available() ? m.description : m.unavailableReason(), iw, 3)) {
-            text(g, line, ix, yy, DIM, false);
+            text(g, line, ix, yy, SOFT, false);
             yy += 10;
         }
         yy += 6;
@@ -731,8 +942,8 @@ public final class GuiController {
                 String lbl = Modules.SpotifyHud.STYLES[i];
                 int pw = tw(g, lbl) + 12;
                 boolean on = Modules.SPOTIFY.style == i;
-                round(g, pxl, yy, pxl + pw, yy + 14, 5, a(on ? 0xFFF3F0FA : 0x10FFFFFF));
-                text(g, lbl, pxl + 6, yy + 3, on ? 0xFF120E1C : MUTED, false);
+                round(g, pxl, yy, pxl + pw, yy + 14, 5, a(on ? 0xFFEEF0FF : 0x10FFFFFF));
+                text(g, lbl, pxl + 6, yy + 3, on ? 0xFF14112E : MUTED, false);
                 hits.add(new Hit(pxl, yy, pxl + pw, yy + 14, () -> { Modules.SPOTIFY.style = idx; Config.save(); }, null));
                 pxl += pw + 4;
             }
@@ -747,8 +958,8 @@ public final class GuiController {
                 String lbl = Modules.Armor.STYLES[i];
                 int pw = tw(g, lbl) + 12;
                 boolean on = Modules.ARMOR.style == i;
-                round(g, pxl, yy, pxl + pw, yy + 14, 5, a(on ? 0xFFF3F0FA : 0x10FFFFFF));
-                text(g, lbl, pxl + 6, yy + 3, on ? 0xFF120E1C : MUTED, false);
+                round(g, pxl, yy, pxl + pw, yy + 14, 5, a(on ? 0xFFEEF0FF : 0x10FFFFFF));
+                text(g, lbl, pxl + 6, yy + 3, on ? 0xFF14112E : MUTED, false);
                 hits.add(new Hit(pxl, yy, pxl + pw, yy + 14, () -> { Modules.ARMOR.style = idx; Config.save(); }, null));
                 pxl += pw + 4;
             }
@@ -764,8 +975,8 @@ public final class GuiController {
                 String lbl = Modules.ToolDurability.LEVELS[i] + "%";
                 int pw = tw(g, lbl) + 12;
                 boolean on = Modules.TOOL.level == i;
-                round(g, pxl, yy, pxl + pw, yy + 14, 5, a(on ? 0xFFF3F0FA : 0x10FFFFFF));
-                text(g, lbl, pxl + 6, yy + 3, on ? 0xFF120E1C : MUTED, false);
+                round(g, pxl, yy, pxl + pw, yy + 14, 5, a(on ? 0xFFEEF0FF : 0x10FFFFFF));
+                text(g, lbl, pxl + 6, yy + 3, on ? 0xFF14112E : MUTED, false);
                 hits.add(new Hit(pxl, yy, pxl + pw, yy + 14, () -> { Modules.TOOL.level = idx; Config.save(); }, null));
                 pxl += pw + 4;
             }
@@ -870,7 +1081,8 @@ public final class GuiController {
         text(g, "Klawisz", x, y + 3, TEXT, false);
         String vt = ellipsis(g, v, w / 2);
         int vw = tw(g, vt) + 12, bx = x + w - vw;
-        round(g, bx, y, x + w, y + 14, 5, a(waiting ? Theme.accent(110) : 0x14FFFFFF));
+        round(g, bx, y, x + w, y + 14, 6, a(waiting ? Theme.accent(110) : 0x14FFFFFF));
+        if (!waiting) roundOutline(g, bx, y, x + w, y + 14, 6, a(LINE));
         if (waiting) roundOutline(g, bx, y, x + w, y + 14, 5, a(Theme.accent(255)));
         text(g, vt, bx + 6, y + 3, waiting ? 0xFFFFFFFF : MUTED, false);
         hits.add(new Hit(x - 2, y - 2, x + w + 2, y + 16, () -> { binding = id; editing = -1; finishWpEdit(); },
@@ -881,10 +1093,9 @@ public final class GuiController {
     private int settingButton(Gfx g, int mx, int my, int x, int y, int w, String label, Runnable action) {
         boolean hov = mx >= x && mx < x + w && my >= y && my < y + 17;
         float hv = anim("sb" + label, hov ? 1 : 0, 14f);
-        round(g, x, y, x + w, y + 17, 5, a(lerpColor(0x12FFFFFF, Theme.accent(60), hv)));
-        roundOutline(g, x, y, x + w, y + 17, 5, a(lerpColor(LINE, Theme.accent(200), hv)));
+        roundV(g, x, y, x + w, y + 17, 7, a(lerpColor(0xFF818CF8, 0xFF99A2FF, hv)), a(lerpColor(0xFF6D28D9, 0xFF7C3AED, hv)));
         String t = ellipsis(g, label, w - 10);
-        text(g, t, x + (w - tw(g, t)) / 2, y + 5, TEXT, false);
+        bold(g, t, x + (w - bw(g, t)) / 2, y + 5, 0xFFFFFFFF);
         hits.add(new Hit(x, y, x + w, y + 17, () -> { action.run(); Config.save(); }, null));
         return y + 21;
     }
@@ -1204,9 +1415,9 @@ public final class GuiController {
         int w1 = w - bw2 - 6;
         boolean hov = mx >= x && mx < x + w1 && my >= y && my < y + h && my >= clipTop && my < clipBottom;
         float hv = anim("wpAdd", hov ? 1 : 0, 14f);
-        round(g, x, y, x + w1, y + h, 6, a(lerpColor(0xFF6D28D9, 0xFF8B45F5, hv)));
-        text(g, add, x + 10, y + 8, 0xFFFFFFFF, false);
-        if (tw(g, add) + tw(g, hint) + 30 < w1) text(g, hint, x + w1 - 10 - tw(g, hint), y + 8, 0xFFE9D5FF, false);
+        roundV(g, x, y, x + w1, y + h, 8, a(lerpColor(0xFF818CF8, 0xFF99A2FF, hv)), a(lerpColor(0xFF6D28D9, 0xFF7C3AED, hv)));
+        bold(g, add, x + 10, y + 8, 0xFFFFFFFF);
+        if (bw(g, add) + tw(g, hint) + 30 < w1) text(g, hint, x + w1 - 10 - tw(g, hint), y + 8, 0xFFE0E7FF, false);
         int x2 = x + w1 + 6;
         boolean hov2 = mx >= x2 && mx < x + w && my >= y && my < y + h && my >= clipTop && my < clipBottom;
         float hv2 = anim("wpAdd2", hov2 ? 1 : 0, 14f);
@@ -1374,16 +1585,16 @@ public final class GuiController {
             boolean on = editing == i;
             float ed = anim("e" + i, on ? 1 : 0, 16f);
             String key = VoidCore.game().autoTextKey(i);
-            int keyW = Math.max(46, tw(g, key) + 12);
+            int keyW = Math.max(key.equals("-") ? tw(g, "brak klawisza") + 12 : 46, tw(g, key) + 12);
             int boxX = x + 20;
             int boxW = w - 20 - keyW - 4;
 
-            round(g, x, ry, x + 16, ry + h, 5, a(lerpColor(Theme.accent(70), Theme.accent(220), ed), st));
-            text(g, Integer.toString(i + 1), x + 6, ry + 8, TEXT, false, st);
+            roundV(g, x, ry, x + 16, ry + h, 6, a(lerpColor(0x556366F1, 0xFF818CF8, ed), st), a(lerpColor(0x337C3AED, 0xFF6D28D9, ed), st));
+            bold(g, Integer.toString(i + 1), x + (16 - bw(g, Integer.toString(i + 1))) / 2, ry + 8, TEXT, st);
 
             boolean hover = visible && mx >= boxX && mx < boxX + boxW && my >= ry && my < ry + h && my >= clipTop && my < clipBottom;
             float hv = anim("ah" + i, hover ? 1 : 0, 14f);
-            round(g, boxX, ry, boxX + boxW, ry + h, 6, a(lerpColor(lerpColor(CARD, CARD_HOVER, hv), 0xFF2A1A4A, ed), st));
+            round(g, boxX, ry, boxX + boxW, ry + h, 6, a(lerpColor(lerpColor(CARD, CARD_HOVER, hv), 0x246366F1, ed), st));
             roundOutline(g, boxX, ry, boxX + boxW, ry + h, 6, a(ed > 0.02f ? Theme.accent((int) (ed * 255)) : 0x14FFFFFF, st));
 
             String t = AutoText.TEXTS[i];
@@ -1396,7 +1607,8 @@ public final class GuiController {
                 g.fill(cx, ry + 6, cx + 1, ry + 17, a(TEXT));
             }
 
-            round(g, x + w - keyW, ry, x + w, ry + h, 6, a(CARD, st));
+            round(g, x + w - keyW, ry, x + w, ry + h, 7, a(CARD, st));
+            roundOutline(g, x + w - keyW, ry, x + w, ry + h, 7, a(LINE, st));
             boolean bound = !key.equals("-");
             text(g, cut(g, bound ? key : "brak klawisza", keyW - 10), x + w - keyW + 6, ry + 8, bound ? Theme.accent() : DIM, false, st);
 
@@ -1594,9 +1806,9 @@ public final class GuiController {
             String lbl = Waypoints.STYLES[i];
             int pw = tw(g, lbl) + 16;
             boolean on = i == dlgStyle;
-            round(g, pxl, fy + 10, pxl + pw, fy + 26, 5, a(on ? 0xFFF3F0FA : 0x10FFFFFF, k));
+            round(g, pxl, fy + 10, pxl + pw, fy + 26, 5, a(on ? 0xFFEEF0FF : 0x10FFFFFF, k));
             if (!on) roundOutline(g, pxl, fy + 10, pxl + pw, fy + 26, 5, a(LINE, k));
-            text(g, lbl, pxl + 8, fy + 14, on ? 0xFF120E1C : MUTED, false, k);
+            text(g, lbl, pxl + 8, fy + 14, on ? 0xFF14112E : MUTED, false, k);
             hits.add(new Hit(pxl, fy + 10, pxl + pw, fy + 26, () -> dlgStyle = idx, null));
             pxl += pw + 4;
         }
@@ -1760,8 +1972,9 @@ public final class GuiController {
             }, null));
         }
         int ex = x + Math.min(w, 220) + 4, exr = Math.min(x + w, ex + kw * 2);
-        round(g, ex, y, exr, y + 4 * (kh + 4) - 4, 5, a(Double.isNaN(v) ? CARD : Theme.accent(220)));
-        text(g, "=", ex + (exr - ex - tw(g, "=")) / 2, y + 2 * (kh + 4) - 6, 0xFFFFFFFF, false);
+        if (Double.isNaN(v)) round(g, ex, y, exr, y + 4 * (kh + 4) - 4, 8, a(CARD));
+        else roundV(g, ex, y, exr, y + 4 * (kh + 4) - 4, 8, a(0xFF818CF8), a(0xFF6D28D9));
+        g.headText("=", ex + (exr - ex - g.headWidth("=")) / 2, y + 2 * (kh + 4) - 11, a(0xFFFFFFFF));
         hits.add(new Hit(ex, y, exr, y + 4 * (kh + 4) - 4, this::calcEnter, "Enter – zapamiętaj wynik"));
         y += 4 * (kh + 4) + 6;
         // przeliczniki Minecrafta
@@ -1835,7 +2048,7 @@ public final class GuiController {
 
     private int renderFriends(Gfx g, int mx, int my, int x, int w, int top, int bottom) {
         chatShownAt = System.currentTimeMillis();
-        int listW = Math.min(120, w / 3);
+        int listW = Math.min(132, w / 3);
         List<FriendChat.Friend> fr = FriendChat.friends;
         java.util.Map<String, Integer> un = FriendChat.unread;
         // lista znajomych
@@ -1845,80 +2058,109 @@ public final class GuiController {
             int yy = top + 4;
             for (String l : wrap(g, info, listW - 6)) { text(g, l, x, yy, MUTED, false); yy += 11; }
         }
+        int rowH = 28;
         for (int i = 0; i < fr.size(); i++) {
             FriendChat.Friend f = fr.get(i);
-            int ry = y + i * 24;
-            if (ry + 22 > bottom) break;
+            int ry = y + i * (rowH + 5);
+            if (ry + rowH > bottom) break;
             boolean sel = f.uuid.equals(FriendChat.with);
-            boolean hover = mx >= x && mx < x + listW && my >= ry && my < ry + 22;
-            float hv = anim("fr" + f.uuid, hover || sel ? 1 : 0, 14f);
-            round(g, x, ry, x + listW, ry + 22, 6, a(lerpColor(CARD, sel ? 0xFF2A1A4A : CARD_HOVER, hv)));
-            if (sel) roundOutline(g, x, ry, x + listW, ry + 22, 6, a(Theme.accent(200)));
-            int dot = f.playing ? 0xFFC084FC : f.online ? 0xFF86EFAC : 0xFF5B5470;
-            round(g, x + 6, ry + 8, x + 12, ry + 14, 3, a(dot));
+            boolean hover = mx >= x && mx < x + listW && my >= ry && my < ry + rowH;
+            float hv = anim("fr" + f.uuid, hover ? 1 : 0, 14f);
+            float fade = f.online || sel ? 1f : 0.65f;
+            round(g, x, ry, x + listW, ry + rowH, 10, a(sel ? 0x2E6366F1 : lerpColor(CARD, CARD_HOVER, hv), fade));
+            roundOutline(g, x, ry, x + listW, ry + rowH, 10, a(sel ? 0x66A5B4FC : lerpColor(LINE, 0x55A5B4FC, hv), fade));
+            // awatar: kwadrat w kolorze z nicku, z pierwszą literą
+            int av = 18, ax = x + 6, ay = ry + (rowH - av) / 2;
+            int hue = TILE_COLORS[Math.floorMod(f.name.hashCode(), TILE_COLORS.length)];
+            roundV(g, ax, ay, ax + av, ay + av, 5, a(lerpColor(hue, 0xFF1E1B4B, 0.15f), fade), a(lerpColor(hue, 0xFF1E1B4B, 0.6f), fade));
+            String ini = f.name.isEmpty() ? "?" : f.name.substring(0, 1).toUpperCase();
+            bold(g, ini, ax + (av - bw(g, ini)) / 2, ay + 5, 0xFFFFFFFF, fade);
+            int dot = f.playing ? 0xFFA5B4FC : f.online ? 0xFF86EFAC : 0xFF5B5470;
+            round(g, ax + av - 5, ay + av - 5, ax + av + 1, ay + av + 1, 3, a(0xFF0C0A1E, fade));
+            round(g, ax + av - 4, ay + av - 4, ax + av, ay + av, 2, a(dot, fade));
             Integer n = un.get(f.uuid);
-            int badgeW = n != null && n > 0 ? tw(g, n > 9 ? "9+" : String.valueOf(n)) + 8 : 0;
-            text(g, ellipsis(g, f.name, listW - 22 - badgeW), x + 17, ry + 7, TEXT, false);
-            if (badgeW > 0) {
-                round(g, x + listW - badgeW - 4, ry + 5, x + listW - 4, ry + 17, 6, a(0xFFF43F5E));
-                text(g, n > 9 ? "9+" : String.valueOf(n), x + listW - badgeW, ry + 7, 0xFFFFFFFF, false);
+            String ns = n != null && n > 0 ? (n > 9 ? "9+" : String.valueOf(n)) : null;
+            int badgeW = ns != null ? Math.max(11, bw(g, ns) + 6) : 0;
+            int tx = ax + av + 7, tmax = x + listW - tx - 6 - (badgeW > 0 ? badgeW + 4 : 0);
+            bold(g, ellipsis(g, f.name, tmax), tx, ry + 5, TEXT, fade);
+            String stt = f.playing ? "gra w Minecrafta" : f.online ? "online" : "offline";
+            text(g, ellipsis(g, stt, tmax), tx, ry + 16, f.playing ? KICK : f.online ? 0xFF86EFAC : MUTED, false, fade);
+            if (ns != null) {
+                int bx = x + listW - badgeW - 6, by = ry + (rowH - 11) / 2;
+                round(g, bx, by, bx + badgeW, by + 11, 5, a(PINK));
+                bold(g, ns, bx + (badgeW - bw(g, ns)) / 2, by + 2, 0xFF1E0B2E);
             }
             final String id = f.uuid;
-            hits.add(new Hit(x, ry, x + listW, ry + 22, () -> { FriendChat.open(id); chatTyping = true; },
+            hits.add(new Hit(x, ry, x + listW, ry + rowH, () -> { FriendChat.open(id); chatTyping = true; },
                     f.name + (f.playing ? " – gra w Minecrafta" : f.online ? " – online" : " – offline, przeczyta później")));
         }
         // rozmowa
-        int cx = x + listW + 8, cw = w - listW - 8;
-        round(g, cx, top, cx + cw, bottom, 8, a(0xFF0F0B18));
+        int cx = x + listW + 9, cw = w - listW - 9;
+        round(g, cx, top, cx + cw, bottom, 12, a(0x4D000000));
+        roundOutline(g, cx, top, cx + cw, bottom, 12, a(LINE));
         String with = FriendChat.with;
         if (with == null) {
             String hint = fr.isEmpty() ? "" : "Wybierz znajomego z listy";
             text(g, hint, cx + (cw - tw(g, hint)) / 2, (top + bottom) / 2 - 4, DIM, false);
             return bottom - top;
         }
-        text(g, FriendChat.nameOf(with), cx + 8, top + 6, TEXT, false);
-        g.fill(cx + 6, top + 18, cx + cw - 6, top + 19, a(LINE));
-        int inH = 20, inY = bottom - inH - 6;
-        // wiadomości od dołu
-        int maxW = cw * 3 / 4;
+        bold(g, FriendChat.nameOf(with), cx + 10, top + 8, TEXT);
+        g.fill(cx + 8, top + 21, cx + cw - 8, top + 22, a(LINE));
+        int inH = 20, inY = bottom - inH - 8;
+        // wiadomości od dołu – dymki jak w launcherze
+        int maxW = cw * 7 / 10;
         int yy = inY - 6;
         List<FriendChat.Msg> conv = FriendChat.conversation;
         if (conv.isEmpty()) {
             String e = "Napisz pierwszą wiadomość";
             text(g, e, cx + (cw - tw(g, e)) / 2, (top + inY) / 2, DIM, false);
         }
-        g.scissor(cx, top + 20, cx + cw, inY - 2);
-        for (int i = conv.size() - 1; i >= 0 && yy > top + 20; i--) {
+        g.scissor(cx, top + 23, cx + cw, inY - 2);
+        for (int i = conv.size() - 1; i >= 0 && yy > top + 22; i--) {
             FriendChat.Msg m = conv.get(i);
-            List<String> lines = wrap(g, m.body, maxW - 12);
-            int bw = 0;
-            for (String l : lines) bw = Math.max(bw, tw(g, l));
-            bw = Math.max(bw, tw(g, m.time)) + 12;
-            int bh = lines.size() * 10 + 15;
+            List<String> lines = wrap(g, m.body, maxW - 16);
+            int bwid = 0;
+            for (String l : lines) bwid = Math.max(bwid, tw(g, l));
+            bwid = Math.max(bwid, tw(g, m.time)) + 16;
+            int bh = lines.size() * 10 + 17;
             yy -= bh;
-            int bx = m.mine ? cx + cw - 8 - bw : cx + 8;
-            round(g, bx, yy, bx + bw, yy + bh - 3, 6, a(m.mine ? Theme.accent(220) : 0xFF231B33));
-            for (int k = 0; k < lines.size(); k++) text(g, lines.get(k), bx + 6, yy + 4 + k * 10, 0xFFFFFFFF, false);
-            text(g, m.time, bx + bw - 6 - tw(g, m.time), yy + bh - 12, m.mine ? 0xC0FFFFFF : DIM, false);
-            yy -= 4;
+            int bx = m.mine ? cx + cw - 10 - bwid : cx + 10;
+            if (m.mine) {
+                roundH(g, bx, yy, bx + bwid, yy + bh - 3, 8, a(0xFF6366F1), a(0xFF7C3AED));
+            } else {
+                round(g, bx, yy, bx + bwid, yy + bh - 3, 8, a(0x16FFFFFF));
+            }
+            for (int k = 0; k < lines.size(); k++) text(g, lines.get(k), bx + 8, yy + 5 + k * 10, 0xFFFFFFFF, false);
+            text(g, m.time, bx + bwid - 8 - tw(g, m.time), yy + bh - 13, m.mine ? 0xC8FFFFFF : DIM, false);
+            yy -= 5;
         }
         g.noScissor();
-        g.scissor(x - 3, top, x + w + 3, bottom);
-        // pole wpisywania
-        boolean hoverIn = mx >= cx + 6 && mx < cx + cw - 6 && my >= inY && my < inY + inH;
-        round(g, cx + 6, inY, cx + cw - 6, inY + inH, 6, a(chatTyping ? 0xFF2A1A4A : hoverIn ? CARD_HOVER : CARD));
-        roundOutline(g, cx + 6, inY, cx + cw - 6, inY + inH, 6, a(chatTyping ? Theme.accent(230) : LINE));
+        g.scissor(x - 3, top - 2, x + w + 3, bottom);
+        // pole wpisywania + „Wyślij”
+        int sendW = 44, inR = cx + cw - 10 - sendW - 5;
+        boolean hoverIn = mx >= cx + 10 && mx < inR && my >= inY && my < inY + inH;
+        round(g, cx + 10, inY, inR, inY + inH, 7, a(chatTyping ? 0x146366F1 : hoverIn ? CARD_HOVER : 0x0BFFFFFF));
+        roundOutline(g, cx + 10, inY, inR, inY + inH, 7, a(chatTyping ? 0xB0A5B4FC : 0x33A5B4FC));
         String st = FriendChat.status;
         boolean ph = chatInput.isEmpty() && !chatTyping;
-        String fit = ph ? (st.isEmpty() ? "Kliknij i napisz wiadomość…" : st) : chatInput;
-        while (tw(g, fit) > cw - 30 && fit.length() > 1) fit = fit.substring(1);
-        text(g, fit, cx + 12, inY + 6, ph ? (st.isEmpty() ? DIM : 0xFFFDA4AF) : TEXT, false);
+        String fit = ph ? (st.isEmpty() ? "Napisz do " + FriendChat.nameOf(with) + "…" : st) : chatInput;
+        if (ph) fit = ellipsis(g, fit, inR - cx - 26);
+        while (tw(g, fit) > inR - cx - 26 && fit.length() > 1) fit = fit.substring(1);
+        text(g, fit, cx + 17, inY + 6, ph ? (st.isEmpty() ? MUTED : 0xFFFDA4AF) : TEXT, false);
         if (chatTyping && (System.currentTimeMillis() / 500) % 2 == 0) {
-            int cur = cx + 12 + (chatInput.isEmpty() ? 0 : tw(g, fit)) + 1;
+            int cur = cx + 17 + (chatInput.isEmpty() ? 0 : tw(g, fit)) + 1;
             g.fill(cur, inY + 5, cur + 1, inY + 15, a(TEXT));
         }
-        if (!st.isEmpty() && !ph) text(g, st, cx + cw - 8 - tw(g, st), top + 6, 0xFFFDA4AF, false);
-        hits.add(new Hit(cx + 6, inY, cx + cw - 6, inY + inH, () -> chatTyping = true, "Enter – wyślij · Esc – przestań pisać"));
+        if (!st.isEmpty() && !ph) text(g, st, cx + cw - 10 - tw(g, st), top + 8, 0xFFFDA4AF, false);
+        hits.add(new Hit(cx + 10, inY, inR, inY + inH, () -> chatTyping = true, "Enter – wyślij · Esc – przestań pisać"));
+        int sx = inR + 5;
+        boolean hs = mx >= sx && mx < sx + sendW && my >= inY && my < inY + inH;
+        roundV(g, sx, inY, sx + sendW, inY + inH, 7, a(hs ? 0xFF99A2FF : 0xFF818CF8), a(hs ? 0xFF7C3AED : 0xFF6D28D9));
+        bold(g, "Wyślij", sx + (sendW - bw(g, "Wyślij")) / 2, inY + 6, 0xFFFFFFFF);
+        hits.add(new Hit(sx, inY, sx + sendW, inY + inH, () -> {
+            if (!chatInput.trim().isEmpty()) { FriendChat.send(chatInput); chatInput = ""; }
+            chatTyping = true;
+        }, "Wyślij wiadomość (albo Enter)"));
         return bottom - top;
     }
 
@@ -1932,21 +2174,29 @@ public final class GuiController {
         int px = x;
         for (int i = 0; i < cats.length; i++) {
             final int idx = i;
-            int pw = tw(g, labels[i]) + 12;
-            if (px + pw > x + w) { px = x; y += 18; }
+            String cnt = String.valueOf(dev.oneonly.voidclient.core.cosmetic.CosmeticNames.list(cats[i]).size());
+            int pw = tw(g, labels[i]) + bw(g, cnt) + 20;
+            if (px + pw > x + w) { px = x; y += 19; }
             boolean on = i == cosCat;
-            round(g, px, y, px + pw, y + 14, 5, a(on ? Theme.accent(200) : 0x10FFFFFF));
-            text(g, labels[i], px + 6, y + 3, on ? 0xFFFFFFFF : MUTED, false);
-            if (y + 14 > clipTop && y < clipBottom) hits.add(new Hit(px, Math.max(y, clipTop), px + pw, Math.min(y + 14, clipBottom), () -> { cosCat = idx; tabChangedAt = System.currentTimeMillis(); }, null));
-            px += pw + 4;
+            boolean hov = mx >= px && mx < px + pw && my >= y && my < y + 15;
+            float hv = anim("cc" + i, hov && !on ? 1 : 0, 14f);
+            if (on) round(g, px, y, px + pw, y + 15, 7, a(TEXT));
+            else {
+                if (hv > 0.01f) round(g, px, y, px + pw, y + 15, 7, a(0x10FFFFFF, hv));
+                roundOutline(g, px, y, px + pw, y + 15, 7, a(lerpColor(LINE2, 0x80A5B4FC, hv)));
+            }
+            text(g, labels[i], px + 8, y + 4, on ? 0xFF14112E : lerpColor(SOFT, TEXT, hv), false);
+            bold(g, cnt, px + 12 + tw(g, labels[i]), y + 4, on ? 0xFF6366F1 : KICK);
+            if (y + 15 > clipTop && y < clipBottom) hits.add(new Hit(px, Math.max(y, clipTop), px + pw, Math.min(y + 15, clipBottom), () -> { cosCat = idx; tabChangedAt = System.currentTimeMillis(); }, null));
+            px += pw + 5;
         }
-        int top = y + 20;
+        int top = y + 22;
         String cat = cats[cosCat];
         boolean emote = "emote".equals(cat);
         java.util.List<String[]> items = dev.oneonly.voidclient.core.cosmetic.CosmeticNames.list(cat);
         boolean nametag = "nametag".equals(cat);
         String worn = emote ? null : "cape".equals(cat) ? Cosmetics.ownCape() : nametag ? Cosmetics.ownNametag() : "kill".equals(cat) ? Cosmetics.ownKill() : Cosmetics.ownWorn(java.util.Arrays.asList(Cosmetics.CATS3D).indexOf(cat));
-        int cellW = nametag ? 84 : 62, cellH = nametag ? 42 : 74, gap = 6;
+        int cellW = nametag ? 84 : 66, cellH = nametag ? 42 : 80, gap = 7;
         int cols = Math.max(1, (w + gap) / (cellW + gap));
         cellW = (w - gap * (cols - 1)) / cols;
         for (int i = 0; i < items.size(); i++) {
@@ -1957,8 +2207,11 @@ public final class GuiController {
             boolean on = id.equals(worn);
             boolean hover = mx >= cx && mx < cx + cellW && my >= cy && my < cy + cellH && my >= clipTop && my < clipBottom;
             float hv = anim("ci" + cat + i, hover ? 1 : 0, 14f);
-            round(g, cx, cy, cx + cellW, cy + cellH, 7, a(lerpColor(lerpColor(CARD, CARD_HOVER, hv), lerpColor(CARD, deep(), 0.3f), on ? 1 : 0), st));
-            roundOutline(g, cx, cy, cx + cellW, cy + cellH, 7, a(on ? Theme.accent(230) : lerpColor(LINE, Theme.accent(120), hv), st));
+            int lift = (int) (hv * 1.5f + 0.5f);
+            cy -= lift;
+            if (hv > 0.05f) round(g, cx - 1, cy + 2, cx + cellW + 1, cy + cellH + 3, 11, a(0x30000000, st * hv));
+            round(g, cx, cy, cx + cellW, cy + cellH, 10, a(on ? 0x2E6366F1 : lerpColor(CARD, CARD_HOVER, hv), st));
+            roundOutline(g, cx, cy, cx + cellW, cy + cellH, 10, a(on ? 0x99A5B4FC : lerpColor(0x21A5B4FC, 0x75A5B4FC, hv), st));
             if (nametag) {
                 // podgląd: nazwa stylu w jego animowanych kolorach, na ciemnym pasku jak nad głową
                 String pv = ellipsis(g, name, cellW - 12);
@@ -1972,15 +2225,21 @@ public final class GuiController {
                     xx += g.width(ch);
                 }
             }
-            if (st > 0.6f && !emote && !nametag) g.image("voidclient:textures/cosmetics/thumb/" + cat + "_" + id + ".png", cx + (cellW - 44) / 2, cy + 4, 44, 51, 64, 74);
+            if (st > 0.6f && !emote && !nametag) g.image("voidclient:textures/cosmetics/thumb/" + cat + "_" + id + ".png", cx + (cellW - 48) / 2, cy + 5, 48, 55, 64, 74);
             if (emote) {
                 int k = java.util.Arrays.asList(Cosmetics.slots).indexOf(id);
                 text(g, k >= 0 ? "pole " + (k + 1) : "", cx + 6, cy + 6, Theme.accent(), false, st);
                 icon(g, new int[]{0b00100, 0b01110, 0b00100, 0b01010, 0b10001}, cx + cellW / 2 - 7, cy + 22, 3, a(lerpColor(MUTED, 0xFFFFFFFF, hv), st));
             }
-            String nm = ellipsis(g, name, cellW - 8);
-            text(g, nm, cx + (cellW - tw(g, nm)) / 2, cy + cellH - 14, on ? 0xFFFFFFFF : TEXT, false, st);
-            if (on) { round(g, cx + cellW - 14, cy + 4, cx + cellW - 4, cy + 14, 5, a(Theme.accent(255), st)); }
+            String nm = ellipsis(g, name, cellW - 10);
+            bold(g, nm, cx + (cellW - bw(g, nm)) / 2, cy + cellH - 14, on ? 0xFFFFFFFF : TEXT, st);
+            if (on) {
+                String b = cellW >= 70 ? "założone" : "✓";
+                int bwid = tw(g, b) + 8;
+                round(g, cx + cellW - bwid - 4, cy + 4, cx + cellW - 4, cy + 14, 5, a(0xFF6366F1, st));
+                text(g, b, cx + cellW - bwid, cy + 5, 0xFFFFFFFF, false, st);
+            }
+            cy += lift;
             hits.add(new Hit(cx, Math.max(cy, clipTop), cx + cellW, Math.min(cy + cellH, clipBottom), () -> {
                 if (emote) { dev.oneonly.voidclient.core.cosmetic.Emotes.play(VoidCore.game().selfUuid(), id); requestClose(); return; }
                 Cosmetics.setOwn(cat, id.equals(worn) ? null : id);
@@ -2231,6 +2490,10 @@ public final class GuiController {
     public boolean mouseScrolled(double vertical) {
         if (wheelOnly) { if (pickSlot < 0) wheelPage = Math.floorMod(wheelPage + (vertical < 0 ? 1 : -1), 3); return true; }
         if (editHud || dialog) return dialog;
+        if (showRight() && lastMx >= sideX1 && lastMx < sideX2 && lastMy >= sideY1 && lastMy < sideY2) {
+            sideScroll = (int) Math.max(0, Math.min(sideMax, sideScroll - vertical * 20));
+            return true;
+        }
         scroll = (int) Math.max(0, Math.min(maxScroll, scroll - vertical * 20));
         return true;
     }
