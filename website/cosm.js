@@ -1100,13 +1100,14 @@ const PT = { // czas życia (ticki), opór, grawitacja (bloki/tick²), rozmiar (
   snowflake: [40, .95, .003, 2, 0, 'flake'], enchant: [22, 1, 0, 2, 1, '#e9d5ff', '#a78bfa', 'glyph']
 };
 const PTX = {};
+let KSC = 1; // w miniaturach cząsteczki są większe, żeby było je widać
 function ptex(type) {
   if (PTX[type]) return PTX[type];
   const d = PT[type], c = canvas(8, 8), x = c.getContext('2d');
   if (d[5] === 'heart') { x.fillStyle = '#ef4444'; [[1, 1, 2, 1], [5, 1, 2, 1], [0, 2, 8, 2], [1, 4, 6, 1], [2, 5, 4, 1], [3, 6, 2, 1]].forEach(r => x.fillRect(...r)); x.fillStyle = '#fca5a5'; x.fillRect(1, 2, 1, 1); }
   else if (d[5] === 'flake') { x.fillStyle = '#f0f9ff'; x.fillRect(3, 0, 2, 8); x.fillRect(0, 3, 8, 2); x.fillRect(1, 1, 1, 1); x.fillRect(6, 1, 1, 1); x.fillRect(1, 6, 1, 1); x.fillRect(6, 6, 1, 1); }
   else if (d[7] === 'glyph') { x.fillStyle = d[5]; [[1, 1, 1, 5], [1, 1, 4, 1], [4, 1, 1, 3], [2, 3, 3, 1], [5, 5, 2, 1]].forEach(r => x.fillRect(...r)); }
-  else { x.fillStyle = d[6]; x.fillRect(1, 1, 6, 6); x.fillStyle = d[5]; x.fillRect(2, 2, 4, 4); x.fillRect(3, 1, 2, 6); x.fillRect(1, 3, 6, 2); }
+  else { x.globalAlpha = .35; x.fillStyle = d[6]; x.fillRect(1, 1, 6, 6); x.globalAlpha = .8; x.fillRect(2, 2, 4, 4); x.globalAlpha = 1; x.fillStyle = d[5]; x.fillRect(3, 2, 2, 4); x.fillRect(2, 3, 4, 2); }
   const t = new T.CanvasTexture(c); t.magFilter = T.NearestFilter; t.minFilter = T.NearestFilter;
   return (PTX[type] = t);
 }
@@ -1161,7 +1162,7 @@ function makeKill(id) {
       let X = p.x, Y = p.y, Z = p.z;
       if (p.type === 'enchant') { const u = 1 - Math.min(1, (p.age + f) / p.life); X = p.sx + p.vx * u; Y = p.sy + p.vy * u - (1 - u) * .2; Z = p.sz + p.vz * u; }
       p.s.position.set(X * 16, Y * 16, Z * 16);
-      const sz = 1.6 * d[3] * (p.type === 'end_rod' || p.type === 'firework' ? 1 - k * .6 : 1);
+      const sz = KSC * d[3] * (p.type === 'end_rod' || p.type === 'firework' ? 1 - k * .6 : 1);
       p.s.scale.set(sz, sz, 1);
       p.s.material.opacity = Math.min(1, (1 - k) * 2.5);
       if (p.type === 'electric_spark' || p.type === 'end_rod') p.s.material.opacity *= .75 + .25 * Math.sin(p.age * 2 + p.sx * 9);

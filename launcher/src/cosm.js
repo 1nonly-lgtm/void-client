@@ -1143,13 +1143,14 @@ const PT = { // czas życia (ticki), opór, grawitacja (bloki/tick²), rozmiar (
   snowflake: [40, .95, .003, 2, 0, 'flake'], enchant: [22, 1, 0, 2, 1, '#e9d5ff', '#a78bfa', 'glyph']
 };
 const PTX = {};
+let KSC = 1; // w miniaturach cząsteczki są większe, żeby było je widać
 function ptex(type) {
   if (PTX[type]) return PTX[type];
   const d = PT[type], c = canvas(8, 8), x = c.getContext('2d');
   if (d[5] === 'heart') { x.fillStyle = '#ef4444'; [[1, 1, 2, 1], [5, 1, 2, 1], [0, 2, 8, 2], [1, 4, 6, 1], [2, 5, 4, 1], [3, 6, 2, 1]].forEach(r => x.fillRect(...r)); x.fillStyle = '#fca5a5'; x.fillRect(1, 2, 1, 1); }
   else if (d[5] === 'flake') { x.fillStyle = '#f0f9ff'; x.fillRect(3, 0, 2, 8); x.fillRect(0, 3, 8, 2); x.fillRect(1, 1, 1, 1); x.fillRect(6, 1, 1, 1); x.fillRect(1, 6, 1, 1); x.fillRect(6, 6, 1, 1); }
   else if (d[7] === 'glyph') { x.fillStyle = d[5]; [[1, 1, 1, 5], [1, 1, 4, 1], [4, 1, 1, 3], [2, 3, 3, 1], [5, 5, 2, 1]].forEach(r => x.fillRect(...r)); }
-  else { x.fillStyle = d[6]; x.fillRect(1, 1, 6, 6); x.fillStyle = d[5]; x.fillRect(2, 2, 4, 4); x.fillRect(3, 1, 2, 6); x.fillRect(1, 3, 6, 2); }
+  else { x.globalAlpha = .35; x.fillStyle = d[6]; x.fillRect(1, 1, 6, 6); x.globalAlpha = .8; x.fillRect(2, 2, 4, 4); x.globalAlpha = 1; x.fillStyle = d[5]; x.fillRect(3, 2, 2, 4); x.fillRect(2, 3, 4, 2); }
   const t = new T.CanvasTexture(c); t.magFilter = T.NearestFilter; t.minFilter = T.NearestFilter;
   return (PTX[type] = t);
 }
@@ -1204,7 +1205,7 @@ function makeKill(id) {
       let X = p.x, Y = p.y, Z = p.z;
       if (p.type === 'enchant') { const u = 1 - Math.min(1, (p.age + f) / p.life); X = p.sx + p.vx * u; Y = p.sy + p.vy * u - (1 - u) * .2; Z = p.sz + p.vz * u; }
       p.s.position.set(X * 16, Y * 16, Z * 16);
-      const sz = 1.6 * d[3] * (p.type === 'end_rod' || p.type === 'firework' ? 1 - k * .6 : 1);
+      const sz = KSC * d[3] * (p.type === 'end_rod' || p.type === 'firework' ? 1 - k * .6 : 1);
       p.s.scale.set(sz, sz, 1);
       p.s.material.opacity = Math.min(1, (1 - k) * 2.5);
       if (p.type === 'electric_spark' || p.type === 'end_rod') p.s.material.opacity *= .75 + .25 * Math.sin(p.age * 2 + p.sx * 9);
@@ -1260,11 +1261,11 @@ function petReact(S, t, on) {
 
 /* ---------------- podglądy 3D (ekran główny i kosmetyki) ---------------- */
 const VALID = (c, id) => !!(id && CATS.find(x => x.id === c)?.items.some(i => i[0] === id));
-const equip = { cape: null, wings: null, hat: null, pet: null, fx: null, back: null, aura: null, nametag: null, emote: null };
+const equip = { cape: null, wings: null, hat: null, pet: null, fx: null, back: null, aura: null, kill: null, nametag: null, emote: null };
 const saved = INIT.cosmetics || {};
 if (Object.values(saved).some(Boolean)) { for (const c of Object.keys(equip)) if (c !== 'emote' && VALID(c, saved[c])) equip[c] = saved[c]; }
 else equip.cape = 'pustka';
-const changed = () => { try { INIT.onChange && INIT.onChange({ cosmetics: { cape: equip.cape, wings: equip.wings, hat: equip.hat, pet: equip.pet, fx: equip.fx, back: equip.back, aura: equip.aura, nametag: equip.nametag }, slots: slots.flat() }); } catch (e) { console.warn(e); } };
+const changed = () => { try { INIT.onChange && INIT.onChange({ cosmetics: { cape: equip.cape, wings: equip.wings, hat: equip.hat, pet: equip.pet, fx: equip.fx, back: equip.back, aura: equip.aura, kill: equip.kill, nametag: equip.nametag }, slots: slots.flat() }); } catch (e) { console.warn(e); } };
 const viewers = [];
 function viewer(el, w, h, cam, look, startYaw) {
   const S = scene(el, w, h); S.cam.position.set(...cam); S.cam.lookAt(...look);
@@ -1291,7 +1292,9 @@ function thumb(cat, id) {
   const s = thumbR; wear(s, 'emote', null); Object.keys(s.worn).forEach(c => wear(s, c, null)); wear(s, cat, id);
   const views = { cape: [[0, 16, -70], [0, 16, 0], PI], wings: [[22, 22, -86], [0, 20, 0], 0], hat: [[14, 32, 38], [0, 31, 0], 0], pet: [[30, 30, 26], [11, 26, -3], 0], back: [[-30, 26, -60], [0, 18, -4], 0], aura: [[0, 40, 72], [0, 8, 0], 0], fx: [[0, 20, 100], [0, 18, 0], .5], kill: [[0, 30, 110], [0, 24, 0], 0], emote: [[0, 20, 92], [0, 18, 0], .45] };
   const [p, l, ry] = views[cat]; s.cam.position.set(...p); s.cam.lookAt(...l); s.spin.rotation.y = ry;
+  KSC = cat === 'kill' ? 1.6 : 1;
   for (let i = 0; i < 40; i++) tick(s, (cat === 'emote' ? .35 : 1.3) + i * .016, 0);
+  KSC = 1;
   s.r.render(s.sc, s.cam);
   return (thumbCache[key] = s.r.domElement.toDataURL());
 }
