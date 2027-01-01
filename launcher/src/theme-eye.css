@@ -1,0 +1,27 @@
+/* Motyw „Smocze Oko – Mgławica”: indygo i fiolet, nagłówki Montserrat ExtraBold, tło to oko (eye-bg.js). */
+@font-face { font-family: Montserrat; font-weight: 800; font-display: swap; src: url(assets/fonts/Montserrat-ExtraBold.woff) format("woff"); }
+:root { --acc: #6366f1; --acc2: #818cf8; --acc3: #a5b4fc; }
+.bl, .dots { display: none !important; }
+.vignette { background: radial-gradient(ellipse 120% 90% at 60% 42%, transparent 50%, rgba(2, 1, 8, .7)) !important; }
+body:not([data-view=play]) .vignette { background: linear-gradient(90deg, rgba(3, 2, 10, .6), rgba(3, 2, 10, .3)) !important; }
+/* tekst czytelny na oku: lewy pas lekko przyciemniony */
+#tab-play::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 46%; background: linear-gradient(90deg, rgba(3, 1, 8, .78), rgba(3, 1, 8, 0)); pointer-events: none; z-index: -1; }
+.hero h1, .tab-head h2 { font-family: Montserrat, Inter, sans-serif; font-weight: 800; letter-spacing: -.03em; }
+.hero h1 { font-size: clamp(50px, 6vw, 74px); }
+.sh { background: linear-gradient(100deg, #a5b4fc 20%, #fff 40%, #c4b5fd 55%, #818cf8 75%) !important; background-size: 250% 100% !important; -webkit-background-clip: text !important; background-clip: text !important; }
+.play { background: linear-gradient(180deg, #818cf8, #6d28d9) !important; box-shadow: 0 14px 44px rgba(99, 102, 241, .55), inset 0 1px 0 rgba(255, 255, 255, .35) !important; font-family: Montserrat, Inter, sans-serif; letter-spacing: .2em !important; }
+/* postać 3D jest w zakładce Kosmetyki – na Graj miejsce zajmuje oko */
+.me3d { opacity: 0 !important; pointer-events: none !important; }
+.side { background: rgba(4, 2, 12, .6) !important; }
+.home-side .fr, .nw { background: rgba(6, 4, 18, .62) !important; backdrop-filter: blur(12px); }
+
+/* logo: smocze oko z mgławicą – mruga razem z tłem, źrenica otwiera się po GRAJ */
+.lg { background: conic-gradient(from 0deg, #c7d2fe, #6366f1, #7c3aed, #a5b4fc, #c7d2fe) !important; box-shadow: 0 0 24px rgba(99, 102, 241, .55) !important; }
+.lgo { display: block; width: 100%; height: 100%; border-radius: 11px; }
+body.anim .lgo { animation: spin 8s linear infinite reverse; }
+.lgo path[stroke="#c7d2fe"] { filter: drop-shadow(0 0 2px #818cf8); }
+.lgLid { transform-origin: 32px 37px; }
+body.anim .lgLid { animation: lgBlink 6.1s infinite; }
+@keyframes lgBlink { 0%, 100% { transform: scaleY(1); } 2.3% { transform: scaleY(.08); } 4.6% { transform: scaleY(1); } }
+.lgPupil { transition: rx .5s; }
+body.eye-open .lgPupil { rx: 7px; }

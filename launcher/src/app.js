@@ -712,6 +712,7 @@ $('dropzone').onclick = () => toast('Złap plik .jar lub .zip w Eksploratorze i 
 // ───────── „Co nowego” po aktualizacji ─────────
 
 const WHATS_NEW = [
+  'Nowy wygląd launchera: realistyczne smocze oko z mgławicą w tęczówce – śledzi kursor, mruga, a po kliknięciu GRAJ otwiera źrenicę. Nowe logo, ikona i obrazek na Discordzie',
   '28 nowych kosmetyków: 8 peleryn (m.in. Fajerwerki, Cyfrowy deszcz, Choinka), 5 skrzydeł, 6 czapek, 4 zwierzaki i 5 efektów',
   'HUD w grze nie ucieka już przy zmianie skali GUI (1/2/3/4) – scoreboard i inne elementy zostają na swoim miejscu',
   'Kierunki świata po angielsku: N, E, S, W (z osią, np. N -Z)',

@@ -52,7 +52,7 @@ function set({ details, state, since }) {
     details: cut(details || 'Void Client'),
     state: cut(state || 'W menu launchera'),
     startTimestamp: Math.floor(Number(since) || started),
-    largeImageKey: 'logo',
+    largeImageKey: SITE + 'img/discord-oko.png', // smocze oko (wersja B); obrazek leży na stronie Void Client
     largeImageText: 'Void Client – by: 1nonly $',
     buttons: [{ label: 'Pobierz Void Client', url: SITE }],
     instance: false
