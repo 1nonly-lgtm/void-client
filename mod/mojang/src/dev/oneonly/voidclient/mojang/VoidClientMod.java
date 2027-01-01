@@ -84,7 +84,32 @@ public class VoidClientMod implements ClientModInitializer {
                 });
                 return;
             }
+            if (screen instanceof net.minecraft.client.gui.screens.DeathScreen) {
+                // pękający ekran: szkło pęka, odłamki opadają, potem zwykłe „Nie żyjesz”
+                dev.oneonly.voidclient.core.fx.DeathFx.begin();
+                ScreenEvents.afterExtract(screen).register((s, graphics, mx, my, delta) -> {
+                    try { dev.oneonly.voidclient.core.fx.DeathFx.draw(LOAD_GFX.set(graphics, client.font), s.width, s.height); } catch (Throwable ignored) {}
+                });
+                return;
+            }
             if (screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen) {
+                // wysuwanie okna od dołu
+                dev.oneonly.voidclient.core.fx.InvAnim.opened();
+                final org.joml.Matrix3x2fStack[] shifted = {null};
+                ScreenEvents.beforeExtract(screen).register((s, graphics, mx, my, delta) -> {
+                    int dy = dev.oneonly.voidclient.core.fx.InvAnim.offset();
+                    if (dy == 0) return;
+                    try {
+                        if (graphics.getClass().getMethod("pose").invoke(graphics) instanceof org.joml.Matrix3x2fStack st) {
+                            st.pushMatrix();
+                            st.translate(0f, (float) dy);
+                            shifted[0] = st;
+                        }
+                    } catch (Throwable ignored) {}
+                });
+                ScreenEvents.afterExtract(screen).register((s, graphics, mx, my, delta) -> {
+                    if (shifted[0] != null) { shifted[0].popMatrix(); shifted[0] = null; }
+                });
                 // podgląd zawartości shulkera pod kursorem
                 ScreenEvents.afterExtract(screen).register((s, graphics, mx, my, delta) -> {
                     try {

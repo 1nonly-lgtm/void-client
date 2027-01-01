@@ -56,6 +56,9 @@ public final class Modules {
     public static final Simple NAMETAG = add(new Simple("nametag", "Własny nick nad głową", "Twój nick widoczny w F5 – z gradientem w kolorze akcentu", true));
     public static final Simple BOSSBAR = add(new Simple("bossbar", "Pasek bossa Void", "Pasek bossa z procentami, poświatą i płynnym ubywaniem życia", true));
     public static final Simple KILLFX = add(new Simple("killfx", "Efekty zabójstwa", "Pokazuje efekty zabójstwa graczy Void (kosmetyk „Zabójstwa”) – także Twoje", true));
+    public static final Simple DEATHFX = add(new Simple("deathfx", "Pękający ekran", "Po śmierci ekran pęka jak szkło, a odłamki opadają – dopiero potem „Nie żyjesz”", true));
+    public static final Simple ORES = add(new Simple("oreglint", "Błyszczące rudy", "Rudy widoczne w jaskiniach co chwilę błyskają w swoim kolorze (diament na niebiesko, złoto na żółto…)", true));
+    public static final Simple INVANIM = add(new Simple("invanim", "Animacja ekwipunku", "Ekwipunek i skrzynki wysuwają się płynnie od dołu", true));
     public static final Simple CAPE3D = add(new Simple("cape3d", "Falująca peleryna", "Peleryny Void falują jak materiał i mają grubość (widzisz to Ty)", true));
     public static final Simple HEARTS = add(new Simple("hearts", "Animowane serca", "Serca pękają przy obrażeniach, iskrzą przy leczeniu i biją, gdy masz mało życia", true));
     public static final Simple PAUSE_MENU = add(new Simple("pausemenu", "Menu pauzy Void", "Fioletowa mgła, gwiazdy, logo i świecące przyciski w menu pod Esc", true));

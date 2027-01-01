@@ -526,6 +526,22 @@ public final class MojangGame implements Game {
         if (mc.level != null) mc.level.addParticle(new net.minecraft.core.particles.DustParticleOptions(rgb & 0xFFFFFF, size), x, y, z, 0, 0, 0);
     }
 
+    private final net.minecraft.core.BlockPos.MutableBlockPos blockPos = new net.minecraft.core.BlockPos.MutableBlockPos();
+
+    @Override
+    public String blockId(int x, int y, int z) {
+        Minecraft mc = mc();
+        if (mc.level == null) return "";
+        var key = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(mc.level.getBlockState(blockPos.set(x, y, z)).getBlock());
+        return key.getPath();
+    }
+
+    @Override
+    public boolean blockAir(int x, int y, int z) {
+        Minecraft mc = mc();
+        return mc.level != null && mc.level.getBlockState(blockPos.set(x, y, z)).isAir();
+    }
+
     @Override
     public String playerName(java.util.UUID id) {
         Minecraft mc = mc();

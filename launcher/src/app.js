@@ -734,6 +734,7 @@ const WHATS_NEW = [
   'Skok w nadprzestrzeń po kliknięciu GRAJ',
   'Pasek bossa w stylu Void: procenty, poświata i płynne ubywanie życia',
   'Menu Minecrafta w kolorach Void: przyciski, suwaki, pola tekstowe i tła (1.20.2+)',
+  'Pękający ekran po śmierci, błyszczące rudy w jaskiniach i wysuwany ekwipunek (w grze: Wygląd → Moduły)',
   'Nowe menu w grze (prawy Shift) w stylu launchera: smocze oko w tle, pasek z ikonami, karty modułów i panel ustawień, czat w dymkach',
   'Efekty zabójstwa – 24 efekty, 12 z animacją ciała: Czarna dziura, Smok porywa, Meteoryt, Kryształ, Zamrożenie, Duchy porywają, Nagrobek i inne (Kosmetyki → Zabójstwa)',
   'Biblioteka skinów – zapisuj skiny i zmieniaj je jednym kliknięciem (Kosmetyki → Biblioteka)',

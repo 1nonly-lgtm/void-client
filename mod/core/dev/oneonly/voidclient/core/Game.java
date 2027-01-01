@@ -195,6 +195,12 @@ public interface Game {
     /** Kolorowa cząsteczka (pył) tylko u Ciebie. */
     default void dust(int rgb, float size, double x, double y, double z) {}
 
+    /** Identyfikator bloku bez przestrzeni nazw (np. "diamond_ore"); "" gdy świat nie jest wczytany. */
+    default String blockId(int x, int y, int z) { return ""; }
+
+    /** Czy w tym miejscu jest powietrze (także jaskiniowe). */
+    default boolean blockAir(int x, int y, int z) { return blockId(x, y, z).endsWith("air"); }
+
     /** Piorun tylko u Ciebie (bez ognia i obrażeń). */
     default void lightning(double x, double y, double z) {}
 

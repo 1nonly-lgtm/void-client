@@ -509,6 +509,21 @@ public final class YarnGame implements Game {
         if (mc.world != null) mc.particleManager.addParticle(DustFx.make(rgb, size), x, y, z, 0, 0, 0);
     }
 
+    private final net.minecraft.util.math.BlockPos.Mutable blockPos = new net.minecraft.util.math.BlockPos.Mutable();
+
+    @Override
+    public String blockId(int x, int y, int z) {
+        MinecraftClient mc = mc();
+        if (mc.world == null) return "";
+        return net.minecraft.registry.Registries.BLOCK.getId(mc.world.getBlockState(blockPos.set(x, y, z)).getBlock()).getPath();
+    }
+
+    @Override
+    public boolean blockAir(int x, int y, int z) {
+        MinecraftClient mc = mc();
+        return mc.world != null && mc.world.getBlockState(blockPos.set(x, y, z)).isAir();
+    }
+
     @Override
     public String playerName(java.util.UUID id) {
         MinecraftClient mc = mc();

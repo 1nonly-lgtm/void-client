@@ -77,7 +77,26 @@ public class VoidClientMod implements ClientModInitializer {
                 });
                 return;
             }
+            if (screen instanceof net.minecraft.client.gui.screen.DeathScreen) {
+                // pękający ekran: szkło pęka, odłamki opadają, potem zwykłe „Nie żyjesz”
+                dev.oneonly.voidclient.core.fx.DeathFx.begin();
+                ScreenEvents.afterRender(screen).register((s, ctx, mx, my, delta) -> {
+                    try { dev.oneonly.voidclient.core.fx.DeathFx.draw(LOAD_GFX.set(ctx, client.textRenderer), s.width, s.height); } catch (Throwable ignored) {}
+                });
+                return;
+            }
             if (screen instanceof net.minecraft.client.gui.screen.ingame.HandledScreen) {
+                // wysuwanie okna od dołu
+                dev.oneonly.voidclient.core.fx.InvAnim.opened();
+                final boolean[] shifted = {false};
+                ScreenEvents.beforeRender(screen).register((s, ctx, mx, my, delta) -> {
+                    int dy = dev.oneonly.voidclient.core.fx.InvAnim.offset();
+                    shifted[0] = dy != 0;
+                    if (shifted[0]) Tex.push(ctx, 0, dy);
+                });
+                ScreenEvents.afterRender(screen).register((s, ctx, mx, my, delta) -> {
+                    if (shifted[0]) { Tex.pop(ctx); shifted[0] = false; }
+                });
                 // podgląd zawartości shulkera pod kursorem
                 ScreenEvents.afterRender(screen).register((s, ctx, mx, my, delta) -> {
                     try {

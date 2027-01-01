@@ -60,7 +60,7 @@ public final class GuiController {
     private static final java.util.Set<String> COMBAT_IDS = new java.util.HashSet<>(java.util.Arrays.asList(
             "cps", "keystrokes", "armor", "tooldur", "armorbar", "attack", "togglesprint", "effects", "items", "tntfuse", "mining"));
     private static final java.util.Set<String> LOOK_IDS = new java.util.HashSet<>(java.util.Arrays.asList(
-            "crosshair", "outline", "motionblur", "fullbright", "viewmodel", "voidicon", "watermark", "nametag", "itemphysics", "killfx"));
+            "crosshair", "outline", "motionblur", "fullbright", "viewmodel", "voidicon", "watermark", "nametag", "itemphysics", "killfx", "deathfx", "oreglint", "invanim"));
 
     private static boolean inTab(Module m, Tab t) {
         switch (t) {
@@ -392,6 +392,9 @@ public final class GuiController {
         ICONS.put("armor", new int[]{0b11011, 0b11111, 0b11111, 0b01110, 0b01110});
         ICONS.put("tooldur", new int[]{0b00111, 0b00011, 0b00101, 0b01000, 0b10000});
         ICONS.put("killfx", new int[]{0b10101, 0b01110, 0b11111, 0b01110, 0b10101});
+        ICONS.put("deathfx", new int[]{0b10001, 0b01010, 0b00100, 0b01010, 0b10001});
+        ICONS.put("oreglint", new int[]{0b00100, 0b01110, 0b11111, 0b01110, 0b00100});
+        ICONS.put("invanim", new int[]{0b11111, 0b10001, 0b11111, 0b01110, 0b00100});
         ICONS.put("watermark", new int[]{0b00100, 0b11111, 0b01110, 0b01010, 0b10001});
         ICONS.put("togglesprint", new int[]{0b10100, 0b01010, 0b00101, 0b01010, 0b10100});
         ICONS.put("zoom", new int[]{0b11100, 0b10100, 0b11100, 0b00010, 0b00001});
