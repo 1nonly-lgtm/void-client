@@ -185,6 +185,31 @@ ipcMain.handle('skin:change', async (_, { slim }) => {
   const token = await lazy('auth').getAccessToken();
   return lazy('skin').uploadSkin(acc.uuid, pick.filePaths[0], slim, token);
 });
+// ───────── Biblioteka skinów (lib/skinlib.js) ─────────
+ipcMain.handle('skins:list', () => lazy('skinlib').list());
+ipcMain.handle('skins:addFile', async (_, { slim }) => {
+  const pick = await dialog.showOpenDialog(win, { title: 'Dodaj skiny do biblioteki (PNG 64×64)', filters: [{ name: 'Skin PNG', extensions: ['png'] }], properties: ['openFile', 'multiSelections'] });
+  if (pick.canceled) return { added: 0, errors: [] };
+  let added = 0; const errors = [];
+  for (const f of pick.filePaths.slice(0, 30)) { try { const r = lazy('skinlib').addFile(f, slim); if (!r.duplicate) added++; } catch (e) { errors.push(require('path').basename(f) + ': ' + e.message); } }
+  return { added, errors };
+});
+ipcMain.handle('skins:addCurrent', async () => {
+  const acc = settings.get().account;
+  if (!acc) throw new Error('Najpierw zaloguj się kontem Microsoft');
+  const cur = await lazy('skin').getSkin(acc.uuid);
+  if (!cur || !cur.skin) throw new Error('Nie udało się pobrać obecnego skina');
+  return lazy('skinlib').addDataUrl(cur.skin, 'Skin ' + new Date().toLocaleDateString('pl-PL'), cur.slim);
+});
+ipcMain.handle('skins:remove', (_, id) => lazy('skinlib').remove(id));
+ipcMain.handle('skins:update', (_, { id, patch }) => lazy('skinlib').update(id, patch || {}));
+ipcMain.handle('skins:apply', async (_, id) => {
+  const acc = settings.get().account;
+  if (!acc) throw new Error('Najpierw zaloguj się kontem Microsoft');
+  const it = lazy('skinlib').get(id);
+  const token = await lazy('auth').getAccessToken();
+  return lazy('skin').uploadSkin(acc.uuid, it.file, it.slim, token);
+});
 ipcMain.handle('void:supported', (_, mc) => !!lazy('game').voidBuildFor(mc));
 
 // ───────── Paczki zasobów profilu (lib/packs.js) ─────────

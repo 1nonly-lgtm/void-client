@@ -1088,7 +1088,7 @@ function makeTrail(kind, g, sprite) {
 }
 /* ---------------- efekty zabójstwa (kosmetyk „kill”) ----------------
    Ta sama kolejność cząsteczek co w grze (KillFx.java): podgląd odgrywa efekt co 3 s, jakby postać została pokonana. */
-const KILL_NAMES = [['czarna_dziura', 'Czarna dziura'], ['zapadnia', 'Zapadnia'], ['wniebowstapienie', 'Wniebowstąpienie'], ['porazenie', 'Porażenie'], ['gwiezdny', 'Gwiezdny wybuch'], ['pustka', 'Pustka'], ['duch', 'Duch wojownika'], ['piorun', 'Piorun'], ['totem', 'Totem'], ['serca', 'Rozbite serce'], ['oko', 'Smocze Oko'], ['platki', 'Płatki wiśni'], ['plomien', 'Płomień dusz'], ['fajerwerk', 'Fajerwerk'], ['lod', 'Lodowy wybuch'], ['runy', 'Runy']];
+const KILL_NAMES = [['czarna_dziura', 'Czarna dziura'], ['zapadnia', 'Zapadnia'], ['wniebowstapienie', 'Wniebowstąpienie'], ['porazenie', 'Porażenie'], ['krysztal', 'Kryształ'], ['smok', 'Smok porywa'], ['piksele', 'Rozpad na piksele'], ['meteoryt', 'Meteoryt'], ['duchy', 'Duchy porywają'], ['zamrozenie', 'Zamrożenie'], ['portal_endu', 'Portal Endu'], ['nagrobek', 'Nagrobek'], ['gwiezdny', 'Gwiezdny wybuch'], ['pustka', 'Pustka'], ['duch', 'Duch wojownika'], ['piorun', 'Piorun'], ['totem', 'Totem'], ['serca', 'Rozbite serce'], ['oko', 'Smocze Oko'], ['platki', 'Płatki wiśni'], ['plomien', 'Płomień dusz'], ['fajerwerk', 'Fajerwerk'], ['lod', 'Lodowy wybuch'], ['runy', 'Runy']];
 const PT = { // czas życia (ticki), opór, grawitacja (bloki/tick²), rozmiar (px), addytywnie, rysunek 8×8
   end_rod: [50, .91, .0025, 2.2, 1, '#ffffff', '#e9d5ff'], firework: [26, .91, .004, 1.8, 1, '#fffbe8', '#fde68a'],
   reverse_portal: [36, .96, 0, 1.8, 1, '#c084fc', '#7e22ce'], portal: [30, .88, 0, 1.8, 1, '#d8b4fe', '#9333ea'],
@@ -1097,7 +1097,13 @@ const PT = { // czas życia (ticki), opór, grawitacja (bloki/tick²), rozmiar (
   crit: [14, .7, .02, 1.6, 0, '#f5e6c8', '#c9a86b'], totem: [40, .93, .02, 1.8, 1, '#bef264', '#facc15'],
   heart: [16, .86, 0, 3, 0, 'heart'], witch: [22, .96, -.002, 1.8, 1, '#e879f9', '#a21caf'],
   cherry: [60, .98, .003, 2.2, 0, '#fbcfe8', '#f472b6'], soul_fire: [22, .96, -.001, 2.4, 1, '#a5f3fc', '#06b6d4'],
-  snowflake: [40, .95, .003, 2, 0, 'flake'], enchant: [22, 1, 0, 2, 1, '#e9d5ff', '#a78bfa', 'glyph']
+  snowflake: [40, .95, .003, 2, 0, 'flake'],
+  large_smoke: [30, .96, -.004, 3.2, 0, '#6b6b78', '#3f3f4a'], cloud: [20, .9, -.002, 3, 0, '#f4f4f5', '#d4d4d8'],
+  flame: [18, .96, -.002, 2, 1, '#fde047', '#f97316'], lava: [30, .98, .02, 2, 1, '#fb923c', '#dc2626'],
+  explosion_emitter: [14, .9, 0, 9, 0, '#f5f5f5', '#a3a3a3'], falling_obsidian_tear: [40, .98, .01, 1.6, 1, '#c084fc', '#6b21a8'],
+  poof: [16, .9, -.002, 2.6, 0, '#e5e5e5', '#a3a3a3'], item_snowball: [20, .98, .03, 1.6, 0, '#ffffff', '#e0f2fe'],
+  dust: [26, .96, 0, 2, 0, '#ffffff', '#ffffff'],
+ enchant: [22, 1, 0, 2, 1, '#e9d5ff', '#a78bfa', 'glyph']
 };
 const PTX = {};
 let KSC = 1; // w miniaturach cząsteczki są większe, żeby było je widać
@@ -1111,25 +1117,75 @@ function ptex(type) {
   const t = new T.CanvasTexture(c); t.magFilter = T.NearestFilter; t.minFilter = T.NearestFilter;
   return (PTX[type] = t);
 }
-const KILL_ANIM = { czarna_dziura: 84, zapadnia: 70, wniebowstapienie: 80, porazenie: 52 };
+const KILL_ANIM = { czarna_dziura: 84, zapadnia: 70, wniebowstapienie: 80, porazenie: 52, krysztal: 64, smok: 90, piksele: 60, meteoryt: 64, duchy: 84, zamrozenie: 66, portal_endu: 76, nagrobek: 90 };
 function makeKill(id) {
   const g = new T.Group(), pool = [], live = [];
   const LIFE = KILL_ANIM[id] || 40, CYC = LIFE + 20, HS = .6; // w podglądzie niżej niż w grze, żeby zmieściło się w kadrze
-  const body = { lay: 0, y: 0, spin: 0, jit: 0, on: true }; let S0 = null, bolt = null;
+  const body = { lay: 0, x: 0, y: 0, spin: 0, jit: 0, on: true }; let S0 = null, bolt = null;
+  // rekwizyty podglądu (w grze: bloki, stwory i stojaki z gry)
+  const props = {};
+  const glowMat = (c, o = 1) => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false });
+  if (id === 'krysztal') props.cry = [0, 1, 2, 3, 4, 5].map(k => { const m = new T.Mesh(new T.OctahedronGeometry(4 + (k % 3), 0), new T.MeshLambertMaterial({ color: 0xa855f7, emissive: 0x4c1d95, transparent: true, opacity: .9 })); m.scale.y = 1.8; m.rotation.z = (k - 2.5) * .25; m.visible = false; g.add(m); return m; });
+  if (id === 'zamrozenie') props.ice = [0, 1, 2, 3, 4].map(k => { const m = new T.Mesh(new T.BoxGeometry(10, 10, 10), new T.MeshLambertMaterial({ color: k % 2 ? 0xbfe4ff : 0x8ec8f5, emissive: 0x1e3a5f, transparent: true, opacity: .72 })); m.visible = false; g.add(m); return m; });
+  if (id === 'nagrobek') { const t0 = new T.Group(), st = new T.Mesh(new T.BoxGeometry(9, 12, 3), new T.MeshLambertMaterial({ color: 0x6b7a63 })); st.position.y = 6; t0.add(st); const top = new T.Mesh(new T.CylinderGeometry(4.5, 4.5, 3, 16, 1, false, 0, PI), new T.MeshLambertMaterial({ color: 0x6b7a63 })); top.rotation.set(PI / 2, 0, PI / 2); top.position.y = 12; t0.add(top);
+    const c = canvas(256, 40), x2 = c.getContext('2d'); x2.fillStyle = 'rgba(0,0,0,.45)'; x2.fillRect(0, 0, 256, 40); x2.fillStyle = '#fff'; x2.font = 'bold 22px monospace'; x2.textAlign = 'center'; x2.fillText('R.I.P. ' + (KSC > 1 ? 'Gracz' : String((typeof INIT !== 'undefined' && INIT.name) || 'Gracz').slice(0, 16)), 128, 28);
+    const lab = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false })); lab.scale.set(26, 4, 1); lab.position.y = 24; t0.add(lab); t0.visible = false; g.add(t0); props.tomb = t0; }
+  if (id === 'meteoryt') { const m = new T.Mesh(new T.IcosahedronGeometry(5, 0), new T.MeshLambertMaterial({ color: 0xf97316, emissive: 0xb45309 })); m.visible = false; g.add(m); props.meteor = m; }
+  if (id === 'portal_endu') { const d = new T.Mesh(new T.CircleGeometry(1, 40), new T.MeshBasicMaterial({ color: 0x050308 })); d.rotation.x = -PI / 2; d.position.y = .4; d.visible = false; g.add(d); props.disc = d; }
+  if (id === 'duchy') props.vex = [0, 1, 2].map(() => { const v = new T.Group(); const b = new T.Mesh(new T.BoxGeometry(3, 4, 2), glowMat(0xbfdbfe, .85)); v.add(b); const h = new T.Mesh(new T.BoxGeometry(3.2, 3.2, 3.2), glowMat(0xe0f2fe, .9)); h.position.y = 3.6; v.add(h); [-1, 1].forEach(s => { const w = new T.Mesh(new T.PlaneGeometry(4, 3), new T.MeshBasicMaterial({ color: 0xdbeafe, transparent: true, opacity: .55, side: T.DoubleSide, depthWrite: false })); w.position.set(s * 2.6, 1.6, -1); w.rotation.y = s * .5; v.add(w); }); v.visible = false; g.add(v); return v; });
+  if (id === 'smok') { const p = new T.Group(), mat = new T.MeshLambertMaterial({ color: 0x3b3f8f, emissive: 0x111433 }); const b = new T.Mesh(new T.BoxGeometry(8, 4, 22), mat); p.add(b); const h = new T.Mesh(new T.BoxGeometry(7, 4, 6), mat); h.position.z = 13; p.add(h); const e = new T.Mesh(new T.BoxGeometry(7.2, 1, 1), new T.MeshBasicMaterial({ color: 0x86efac })); e.position.set(0, 1, 16); p.add(e);
+    props.wings = [-1, 1].map(s => { const w = new T.Mesh(new T.BoxGeometry(22, 1, 12), mat); w.geometry.translate(s * 11, 0, 0); w.position.x = s * 4; p.add(w); return [w, s]; }); p.visible = false; g.add(p); props.phantom = p; }
+
   let simTick = -1, rs = 7;
-  const PEAK = { czarna_dziura: 52, zapadnia: 32, wniebowstapienie: 46, porazenie: 12, gwiezdny: 5, pustka: 15, duch: 14, piorun: 7, totem: 8, serca: 4, oko: 6, platki: 8, plomien: 18, fajerwerk: 13, lod: 6, runy: 10 }, OFF = 20 + 18 - (PEAK[id] ?? 8), ease = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+  const PEAK = { krysztal: 38, smok: 44, piksele: 36, meteoryt: 24, duchy: 56, zamrozenie: 36, portal_endu: 34, nagrobek: 40, czarna_dziura: 52, zapadnia: 32, wniebowstapienie: 46, porazenie: 12, gwiezdny: 5, pustka: 15, duch: 14, piorun: 7, totem: 8, serca: 4, oko: 6, platki: 8, plomien: 18, fajerwerk: 13, lod: 6, runy: 10 }, OFF = 20 + 18 - (PEAK[id] ?? 8), ease = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
   const R = () => (rs = (rs * 16807) % 2147483647) / 2147483647, rn = () => R() * 2 - 1;
   const dir = () => { const u = rn(), an = R() * PI * 2, s = Math.sqrt(1 - u * u); return [s * Math.cos(an), u, s * Math.sin(an)]; };
   const emit = (type, x, y, z, vx, vy, vz) => {
     if (live.length > 420) return;
     let s = pool.pop();
     if (!s) { s = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthWrite: false })); g.add(s); }
+    s.material.color.setHex(0xffffff);
     const d = PT[type]; s.material.map = ptex(type); s.material.blending = d[4] ? T.AdditiveBlending : T.NormalBlending; s.material.needsUpdate = true; s.visible = true;
     live.push({ s, type, x, y, z, vx, vy, vz, age: 0, life: d[0] * (.7 + R() * .5), sx: x, sy: y, sz: z });
   };
+  const emitDust = (rgb, x, y, z) => { emit('dust', x, y, z, 0, 0, 0); const p = live[live.length - 1]; if (p) p.s.material.color.setHex(rgb); };
   const play = t => { // t: tick efektu 0–40 (jak w grze)
     const x = 0, y = 0, z = 0;
     switch (id) {
+      case 'krysztal': { const P = [[.2, .25, -.35], [.9, .3, .4], [1.5, .25, -.3], [.5, .55, .1], [1.2, .6, -.05], [.9, .2, -.5]], W = [10, 14, 18, 22, 26, 30];
+        W.forEach((w, k) => { if (t === w) { const c = props.cry[k]; c.visible = true; c.position.set(P[k][0] * 16, P[k][1] * 16, P[k][2] * 16); for (let i = 0; i < 8; i++) emitDust(0xB583F5, P[k][0] + rn() * .3, P[k][1] + rn() * .3, P[k][2] + rn() * .3); } });
+        if (t > 10 && t < 44 && t % 2 === 0) emit('witch', .9 + rn() * .9, .4 + R() * .6, rn() * .9, 0, .01, 0);
+        if (t === 44) { body.on = false; props.cry.forEach(c => c.visible = false); for (let i = 0; i < 70; i++) { const v = dir(); emitDust(i % 2 ? 0x7E22CE : 0xD8B4FE, .9 + v[0] * .3, .5 + v[1] * .3, v[2] * .3); emit(i % 3 ? 'crit' : 'end_rod', .9, .5, 0, v[0] * .35, Math.abs(v[1]) * .35, v[2] * .35); } } break; }
+      case 'smok': { const ph = props.phantom; if (t === 6) ph.visible = true;
+        if (t >= 6) { const u = ease((t - 6) / 26), w = ease((t - 36) / 44), HZ = .35; const px = (-18 * (1 - u) + 22 * w) * HZ, py = (14 * (1 - u) * HS + 1.9 + 12 * w * HS - Math.sin(u * PI) * 1.2), pz = 0;
+          ph.position.set(px * 16, py * 16, pz); ph.rotation.y = PI / 2; if (t >= 34) { body.x = px; body.y = py - 1.7; } if (t % 2 === 0) emit('large_smoke', px, py, pz, 0, 0, 0); }
+        if (t === 34) for (let i = 0; i < 20; i++) emit('cloud', rn() * .8, .3, rn() * .8, rn() * .1, .1, rn() * .1); break; }
+      case 'piksele': { body.jit = t > 14 && t < 30 && t % 2 === 0 ? rn() * 6 : 0; if (t === 30) body.on = false;
+        if (t >= 30 && t < 50) { const cols = [0x9333EA, 0xC084FC, 0x1E1B4B, 0xF5F3FF, 0x6D28D9], k = (t - 30) / 20; for (let i = 0; i < 14; i++) { const l = R() * 1.8; emitDust(cols[Math.floor(R() * cols.length)], l + rn() * .25, .25 + rn() * .2 + k * 2.2 * R(), rn() * .25); } }
+        if (t === 30) for (let i = 0; i < 20; i++) emit('end_rod', R() * 1.8, .3, 0, 0, .06, 0); break; }
+      case 'meteoryt': { const m = props.meteor, sx = 9 * .35, sy = 22 * HS, sz = -6 * .35;
+        if (t < 20) { const u = t / 20, mx = sx * (1 - u), my = sy * (1 - u), mz = sz * (1 - u); m.visible = true; m.position.set(mx * 16, my * 16, mz * 16); for (let i = 0; i < 6; i++) emit(i % 2 ? 'lava' : 'flame', mx + rn() * .5, my + rn() * .5, mz + rn() * .5, 0, 0, 0); for (let i = 0; i < 3; i++) emit('large_smoke', mx + rn() * .3, my + .6, mz + rn() * .3, 0, .02, 0); }
+        if (t === 20) { m.visible = false; for (let i = 0; i < 10; i++) emit('explosion_emitter', rn() * .8, .5 + R() * .6, rn() * .8, 0, 0, 0); for (let i = 0; i < 40; i++) { const v = dir(); emit(i % 2 ? 'lava' : 'flame', 0, .4, 0, v[0] * .4, Math.abs(v[1]) * .5, v[2] * .4); } }
+        if (t >= 20 && t < 50) { const u = (t - 20) / 30; body.y = Math.sin(u * PI) * 3.2 * HS; body.spin += 20; if (t % 2 === 0) emit('large_smoke', rn() * .8, .2, rn() * .8, 0, .05, 0); }
+        if (t === 50) { body.on = false; for (let i = 0; i < 24; i++) emit('large_smoke', rn() * .6, .4, rn() * .6, rn() * .05, .08, rn() * .05); } break; }
+      case 'duchy': { if (t === 8) props.vex.forEach(v => v.visible = true);
+        const lift = ease((t - 30) / 44); body.spin += 2 + lift * 10; body.y = lift * 5 * HS;
+        props.vex.forEach((v, k) => { const come = ease((t - 8) / 20), an = k / 3 * PI * 2 + t * .12, r = 3 - come * 2.2; v.position.set(Math.cos(an) * r * 16, (body.y + .9 + (1 - come) * 2 * HS + Math.sin(t * .3 + k) * .1) * 16, Math.sin(an) * r * 16); v.rotation.y = -an; });
+        if (t > 8 && t < 76) emit('soul', rn() * .6, body.y + .3, rn() * .6, 0, .03, 0);
+        if (t === 76) { body.on = false; props.vex.forEach(v => v.visible = false); for (let i = 0; i < 30; i++) { const v = dir(); emit('soul', 0, body.y + .6, 0, v[0] * .2, v[1] * .2, v[2] * .2); } } break; }
+      case 'zamrozenie': { const W = [12, 15, 18, 21, 24], A = [.1, .5, .9, 1.3, 1.7];
+        W.forEach((w, k) => { if (t === w) { const c = props.ice[k]; c.visible = true; c.position.set(A[k] * 16, .3 * 16, 0); for (let i = 0; i < 10; i++) emit('snowflake', A[k] + rn() * .4, .4, rn() * .4, rn() * .05, .05, rn() * .05); } });
+        if (t > 24 && t < 48 && t % 3 === 0) emit('end_rod', .9 + rn() * .9, .5 + rn() * .3, rn() * .9, 0, 0, 0);
+        if (t === 48) { body.on = false; props.ice.forEach(c => c.visible = false); for (let i = 0; i < 60; i++) { const v = dir(); emit(i % 2 ? 'item_snowball' : 'snowflake', .9, .4, 0, v[0] * .4, Math.abs(v[1]) * .4, v[2] * .4); } } break; }
+      case 'portal_endu': { const d = props.disc;
+        if (t >= 8 && t < 66) { const r = .3 + ease((t - 8) / 16) * 1.4; d.visible = true; d.scale.setScalar(r * 16); for (let i = 0; i < 4; i++) { const an = R() * PI * 2, rr = Math.sqrt(R()) * r; emit('end_rod', Math.cos(an) * rr, .06, Math.sin(an) * rr, 0, 0, 0); } for (let i = 0; i < 8; i++) { const an = t * .25 + i / 8 * PI * 2; emit('falling_obsidian_tear', Math.cos(an) * r, .1, Math.sin(an) * r, 0, 0, 0); } } else d.visible = false;
+        body.y = -ease((t - 26) / 24) * 2.4; if (t === 50) body.on = false;
+        if (t >= 50 && t < 66) for (let i = 0; i < 8; i++) emit('end_rod', rn() * .2, R() * 8 * HS, rn() * .2, 0, .1, 0); break; }
+      case 'nagrobek': { const s = props.tomb;
+        if (t === 22) { body.on = false; for (let i = 0; i < 20; i++) emit('poof', rn() * .5, .3, rn() * .5, rn() * .05, .05, rn() * .05); }
+        if (t >= 24 && t < 84) { s.visible = true; s.position.y = (-(1 - ease((t - 24) / 10)) * .6) * 16; } else s.visible = false;
+        if (t > 24 && t < 80 && t % 6 === 0) emit('soul', rn() * .3, .9, rn() * .3, 0, .02, 0);
+        if (t === 84) for (let i = 0; i < 16; i++) emit('poof', rn() * .4, .4, rn() * .4, 0, .05, 0); break; }
       case 'czarna_dziura': { const hy = y + 4.2 * HS; if (t >= 14 && t < 74) { const r = .3 + ease((t - 14) / 20) * 1.3; for (let i = 0; i < 10; i++) { const an = t * .35 + i / 10 * PI * 2; emit('reverse_portal', x + Math.cos(an) * r, hy + Math.sin(an * 2) * .06, z + Math.sin(an) * r, -Math.cos(an) * .02, 0, -Math.sin(an) * .02); } for (let i = 0; i < 6; i++) { const an = -t * .5 + i / 6 * PI * 2; emit('end_rod', x + Math.cos(an) * r * 1.35, hy, z + Math.sin(an) * r * 1.35, 0, 0, 0); } for (let i = 0; i < 3; i++) emit('squid_ink', x + rn() * r * .45, hy + rn() * .2, z + rn() * r * .45, 0, 0, 0); }
         const lift = ease((t - 30) / 40); body.spin += 4 + lift * 30; body.y = lift * 3.7 * HS; if (t >= 30 && t < 70) for (let i = 0; i < 3; i++) emit('portal', x + rn() * .5, body.y + .3, z + rn() * .5, rn() * .1, .25 * HS, rn() * .1);
         if (t === 70) { body.on = false; for (let i = 0; i < 50; i++) { const v = dir(); emit(i % 3 === 0 ? 'end_rod' : 'reverse_portal', x, hy, z, v[0] * .3, v[1] * .3, v[2] * .3); } } break; }
@@ -1158,7 +1214,7 @@ function makeKill(id) {
   };
   const step = tk => {
     const age = ((tk - OFF) % CYC + CYC) % CYC;
-    if (age === 0) { body.spin = 0; body.on = true; }
+    if (age === 0) { body.spin = 0; body.on = true; body.x = 0; body.y = 0; Object.values(props).forEach(p => [].concat(p).forEach(o => o.visible = false)); }
     if (age <= LIFE) play(age); else body.on = false;
     if (KILL_ANIM[id]) body.lay = Math.min(1, Math.sqrt(Math.max(0, age) / 20 * 1.6));
     for (let i = live.length - 1; i >= 0; i--) {
@@ -1187,7 +1243,8 @@ function makeKill(id) {
     });
     if (S0 && KILL_ANIM[id]) { // ciało: pada na bok (jak po śmierci w grze), potem unosi się / zapada i wiruje
       const R0 = S0.pl.root; R0.visible = body.on; R0.rotation.order = 'YXZ';
-      R0.rotation.y = (body.spin + body.jit) * PI / 180; R0.rotation.z = -body.lay * PI / 2; R0.position.y = body.y * 16;
+      R0.rotation.y = (body.spin + body.jit) * PI / 180; R0.rotation.z = -body.lay * PI / 2; R0.position.y = body.y * 16; R0.position.x = body.x * 16;
+      if (props.wings) props.wings.forEach(([w, s]) => { w.rotation.z = s * Math.sin(t * 9) * .5; });
     }
   } };
 }

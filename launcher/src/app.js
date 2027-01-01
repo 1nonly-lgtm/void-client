@@ -398,6 +398,56 @@ $('skinChange').onclick = async () => {
   btn.textContent = 'Zmień skin';
 };
 
+// ───────── Biblioteka skinów ─────────
+// płaski podgląd z przodu: głowa, tułów, ręce i nogi (64×32 – lewa strona jako odbicie prawej)
+function skinFront(cv, data, slim) {
+  const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, cv.width, cv.height);
+  const im = new Image();
+  im.onload = () => {
+    const old = im.height === 32, s = cv.width / 16, aw = slim ? 3 : 4;
+    const part = (sx, sy, w, h, dx, dy, flip) => { g.save(); if (flip) { g.translate((dx + w) * s, dy * s); g.scale(-1, 1); g.drawImage(im, sx, sy, w, h, 0, 0, w * s, h * s); } else g.drawImage(im, sx, sy, w, h, dx * s, dy * s, w * s, h * s); g.restore(); };
+    part(8, 8, 8, 8, 4, 0); part(40, 8, 8, 8, 4, 0);          // głowa + nakładka
+    part(20, 20, 8, 12, 4, 8);                                  // tułów
+    part(44, 20, aw, 12, 4 - aw, 8);                            // prawa ręka
+    old ? part(44, 20, aw, 12, 12, 8, true) : part(36, 52, aw, 12, 12, 8); // lewa ręka
+    part(4, 20, 4, 12, 4, 20);                                  // prawa noga
+    old ? part(4, 20, 4, 12, 8, 20, true) : part(20, 52, 4, 12, 8, 20);    // lewa noga
+    if (!old) { part(20, 36, 8, 12, 4, 8); part(44, 36, aw, 12, 4 - aw, 8); part(52, 52, aw, 12, 12, 8); part(4, 36, 4, 12, 4, 20); part(4, 52, 4, 12, 8, 20); }
+  };
+  im.src = data;
+}
+
+async function renderSkinLib() {
+  const grid = $('skinLibGrid');
+  let items = [];
+  try { items = await window.api.skinsList(); } catch (e) { toast(e.message); }
+  $('skinLibSum').textContent = items.length + ' / 60';
+  if (!items.length) { grid.innerHTML = '<div class="empty">Biblioteka jest pusta. Zapisz obecny skin albo dodaj pliki PNG – potem zmienisz skina jednym kliknięciem.</div>'; return; }
+  grid.innerHTML = items.map(it => `<div class="sl-card" data-id="${esc(it.id)}"><canvas width="64" height="128" aria-hidden="true"></canvas>
+    <input class="sl-name" value="${esc(it.name)}" maxlength="32" aria-label="Nazwa skina">
+    <button type="button" class="sl-model" data-slim="${it.slim ? 1 : 0}" title="Zmień model">${it.slim ? 'smukły' : 'klasyczny'}</button>
+    <div class="sl-row"><button type="button" class="primary sl-apply">Załóż</button><button type="button" class="ghost sl-del" aria-label="Usuń ze zbioru" title="Usuń z biblioteki">×</button></div></div>`).join('');
+  grid.querySelectorAll('.sl-card').forEach((c, i) => skinFront(c.querySelector('canvas'), items[i].data, items[i].slim));
+}
+
+$('skinLibBtn').onclick = () => { $('skinLib').showModal(); renderSkinLib(); };
+$('skinLibClose').onclick = () => $('skinLib').close();
+$('skinLibCur').onclick = async () => { try { const r = await window.api.skinsAddCurrent(); toast(r.duplicate ? 'Ten skin już jest w bibliotece' : 'Zapisano obecny skin', 'ok'); renderSkinLib(); } catch (e) { toast(e.message); } };
+$('skinLibFile').onclick = async () => { try { const r = await window.api.skinsAddFile($('skinModel').value === 'slim'); if (r.added) toast('Dodano skinów: ' + r.added, 'ok'); if (r.errors.length) toast(r.errors[0]); renderSkinLib(); } catch (e) { toast(e.message); } };
+$('skinLibGrid').addEventListener('click', async e => {
+  const card = e.target.closest('.sl-card'); if (!card) return;
+  const id = card.dataset.id;
+  if (e.target.closest('.sl-del')) { if (!confirm('Usunąć ten skin z biblioteki?')) return; await window.api.skinsRemove(id); renderSkinLib(); return; }
+  if (e.target.closest('.sl-model')) { const b = e.target.closest('.sl-model'), slim = b.dataset.slim !== '1'; await window.api.skinsUpdate(id, { slim }); b.dataset.slim = slim ? 1 : 0; b.textContent = slim ? 'smukły' : 'klasyczny'; return; }
+  if (e.target.closest('.sl-apply')) {
+    const b = e.target.closest('.sl-apply'); b.disabled = true; b.textContent = 'Wysyłanie…';
+    try { const data = await window.api.skinsApply(id); window.voidCosmo?.setSkin(data); $('skinModel').value = data.slim ? 'slim' : 'classic'; toast('Skin zmieniony! W grze zobaczysz go po ponownym wejściu na serwer.', 'ok'); }
+    catch (err) { toast(err.message); }
+    b.disabled = false; b.textContent = 'Załóż';
+  }
+});
+$('skinLibGrid').addEventListener('change', e => { const inp = e.target.closest('.sl-name'); if (inp) window.api.skinsUpdate(inp.closest('.sl-card').dataset.id, { name: inp.value }).catch(err => toast(err.message)); });
+
 async function renderSkin() {
   const logged = !!(S && S.account);
   $('skinName').textContent = logged ? S.account.name : 'Gracz';
@@ -683,7 +733,8 @@ const WHATS_NEW = [
   'Skok w nadprzestrzeń po kliknięciu GRAJ',
   'Pasek bossa w stylu Void: procenty, poświata i płynne ubywanie życia',
   'Menu Minecrafta w kolorach Void: przyciski, suwaki, pola tekstowe i tła (1.20.2+)',
-  'Efekty zabójstwa – 16 efektów, w tym z animacją ciała: Czarna dziura wciąga pokonanego, Zapadnia, Wniebowstąpienie, Porażenie (Kosmetyki → Zabójstwa)',
+  'Efekty zabójstwa – 24 efekty, 12 z animacją ciała: Czarna dziura, Smok porywa, Meteoryt, Kryształ, Zamrożenie, Duchy porywają, Nagrobek i inne (Kosmetyki → Zabójstwa)',
+  'Biblioteka skinów – zapisuj skiny i zmieniaj je jednym kliknięciem (Kosmetyki → Biblioteka)',
   'Trwałość narzędzia: procent i pasek przedmiotu w ręce, ostrzeżenie z dźwiękiem, zanim się zniszczy',
   'Nowa peleryna Smocze Oko – mrugające oko z mgławicą, które rozgląda się na boki',
   'Moje paczki: włączaj resource packi i ustawiaj ich kolejność prosto w launcherze (Mody → Moje paczki)',

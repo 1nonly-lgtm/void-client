@@ -521,3 +521,21 @@ body.packs-mode #moreBtn { display: none; }
 .mod .pk-ord button:disabled { opacity: .3; }
 .mod button.pk-del { width: 36px; padding: 0; font-size: 18px; }
 .pk-empty { padding: 14px; font-size: 13px; }
+
+/* Biblioteka skinów */
+dialog.skinlib { width: min(760px, 94vw); }
+.sl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 10px; overflow-y: auto; max-height: 56vh; padding: 2px; }
+.sl-grid .empty { grid-column: 1 / -1; padding: 24px; text-align: center; color: var(--mut); font-size: 13px; line-height: 1.5; }
+.sl-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 10px 10px; border-radius: 14px; background: rgba(255, 255, 255, .035); border: 1px solid var(--line2); transition: border-color .2s, transform .2s; }
+.sl-card:hover { border-color: rgba(167, 139, 250, .45); transform: translateY(-2px); }
+.sl-card canvas { width: 56px; height: 112px; image-rendering: pixelated; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .5)); }
+.sl-name { width: 100%; box-sizing: border-box; text-align: center; font: 600 12px Inter, sans-serif; color: var(--ink); background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 4px 6px; }
+.sl-name:hover, .sl-name:focus { border-color: var(--line2); background: rgba(0, 0, 0, .25); outline: none; }
+.sl-model { font: 500 11px Inter, sans-serif; color: var(--mut); background: none; border: 0; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
+.sl-model:hover { color: var(--ink); background: rgba(255, 255, 255, .06); }
+.sl-row { display: flex; gap: 6px; width: 100%; }
+.sl-row .sl-apply { flex: 1; height: 32px; font-size: 12px; padding: 0; }
+.sl-row .sl-del { width: 32px; height: 32px; padding: 0; font-size: 16px; }
+dialog.skinlib { padding: 20px 22px; box-sizing: border-box; }
+.skin-actions .ghost { white-space: nowrap; }
+.skin-actions #statusIn { min-width: 0; }

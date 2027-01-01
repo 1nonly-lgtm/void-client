@@ -136,6 +136,7 @@
           <option value="slim">Model: smukły</option>
         </select>
         <button type="button" class="ghost" id="skinChange">Zmień skin</button>
+        <button type="button" class="ghost" id="skinLibBtn" title="Zapisane skiny – zmiana jednym kliknięciem">Biblioteka</button>
       </div>
     </div>
   </section>
@@ -290,6 +291,12 @@
       <button type="submit" class="primary" id="pdSave">Zapisz</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="skinLib" class="doctor skinlib" aria-labelledby="skinLibTitle">
+  <div class="doc-head"><div><h2 id="skinLibTitle">Biblioteka skinów</h2><small>Zapisane skiny – kliknij „Załóż”, żeby zmienić skina na koncie</small></div><span class="doc-sum" id="skinLibSum"></span></div>
+  <div class="sl-grid" id="skinLibGrid"></div>
+  <div class="dlg-actions"><button type="button" class="ghost" id="skinLibCur">Zapisz obecny skin</button><button type="button" class="ghost" id="skinLibFile">Dodaj z pliku…</button><span class="spacer"></span><button type="button" class="primary" id="skinLibClose">Gotowe</button></div>
 </dialog>
 
 <dialog id="doctorDlg" class="doctor" aria-labelledby="doctorTitle">
