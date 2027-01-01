@@ -445,17 +445,75 @@ public final class YarnGame implements Game {
     @Override
     public void corpseMove(int handle, double x, double y, double z, float bodyYaw) {
         net.minecraft.entity.Entity c = corpses.get(handle);
-        if (!(c instanceof Corpse p)) return;
-        p.setPosition(x, y, z);
-        p.setBodyYaw(bodyYaw);
-        p.setHeadYaw(bodyYaw);
-        p.setYaw(bodyYaw);
+        if (c == null) return;
+        c.setPosition(x, y, z);
+        c.setYaw(bodyYaw);
+        if (c instanceof net.minecraft.entity.LivingEntity l) { l.setBodyYaw(bodyYaw); l.setHeadYaw(bodyYaw); }
     }
 
     @Override
     public void corpseRemove(int handle) {
         net.minecraft.entity.Entity c = corpses.remove(handle);
         if (c != null) c.discard();
+    }
+
+    @Override
+    public int mobSpawn(String type, double x, double y, double z, float yaw) {
+        MinecraftClient mc = mc();
+        if (mc.world == null) return -1;
+        net.minecraft.entity.mob.MobEntity m = switch (type) {
+            case "vex" -> new net.minecraft.entity.mob.VexEntity(net.minecraft.entity.EntityType.VEX, mc.world);
+            case "phantom" -> { net.minecraft.entity.mob.PhantomEntity p = new net.minecraft.entity.mob.PhantomEntity(net.minecraft.entity.EntityType.PHANTOM, mc.world); p.setPhantomSize(6); yield p; }
+            default -> null;
+        };
+        if (m == null) return -1;
+        m.setNoGravity(true);
+        m.setAiDisabled(true);
+        m.setSilent(true);
+        int id = corpseNext++;
+        m.setId(-2000000 - id);
+        m.refreshPositionAndAngles(x, y, z, yaw, 0);
+        EntityAdd.add(mc.world, m);
+        corpses.put(id, m);
+        return id;
+    }
+
+    @Override
+    public int propSpawn(String item, double x, double y, double z, float yaw, String name) {
+        MinecraftClient mc = mc();
+        if (mc.world == null) return -1;
+        net.minecraft.item.Item it = switch (item) {
+            case "amethyst_cluster" -> net.minecraft.item.Items.AMETHYST_CLUSTER;
+            case "packed_ice" -> net.minecraft.item.Items.PACKED_ICE;
+            case "ice" -> net.minecraft.item.Items.ICE;
+            case "mossy_stone_brick_wall" -> net.minecraft.item.Items.MOSSY_STONE_BRICK_WALL;
+            default -> null;
+        };
+        if (it == null) return -1;
+        net.minecraft.entity.decoration.ArmorStandEntity s = new net.minecraft.entity.decoration.ArmorStandEntity(net.minecraft.entity.EntityType.ARMOR_STAND, mc.world);
+        s.setInvisible(true);
+        s.setNoGravity(true);
+        s.equipStack(EquipmentSlot.HEAD, new ItemStack(it));
+        if (name != null) { s.setCustomName(net.minecraft.text.Text.literal(name)); s.setCustomNameVisible(true); }
+        int id = corpseNext++;
+        s.setId(-2000000 - id);
+        s.refreshPositionAndAngles(x, y - 1.62, z, yaw, 0);
+        EntityAdd.add(mc.world, s);
+        corpses.put(id, s);
+        return id;
+    }
+
+    @Override
+    public void dust(int rgb, float size, double x, double y, double z) {
+        MinecraftClient mc = mc();
+        if (mc.world != null) mc.particleManager.addParticle(DustFx.make(rgb, size), x, y, z, 0, 0, 0);
+    }
+
+    @Override
+    public String playerName(java.util.UUID id) {
+        MinecraftClient mc = mc();
+        net.minecraft.entity.player.PlayerEntity p = mc.world == null || id == null ? null : mc.world.getPlayerByUuid(id);
+        return p == null ? null : p.getName().getString();
     }
 
     @Override
@@ -490,6 +548,14 @@ public final class YarnGame implements Game {
             case "soul_fire" -> net.minecraft.particle.ParticleTypes.SOUL_FIRE_FLAME;
             case "snowflake" -> net.minecraft.particle.ParticleTypes.SNOWFLAKE;
             case "enchant" -> net.minecraft.particle.ParticleTypes.ENCHANT;
+            case "large_smoke" -> net.minecraft.particle.ParticleTypes.LARGE_SMOKE;
+            case "cloud" -> net.minecraft.particle.ParticleTypes.CLOUD;
+            case "flame" -> net.minecraft.particle.ParticleTypes.FLAME;
+            case "lava" -> net.minecraft.particle.ParticleTypes.LAVA;
+            case "explosion_emitter" -> net.minecraft.particle.ParticleTypes.EXPLOSION_EMITTER;
+            case "falling_obsidian_tear" -> net.minecraft.particle.ParticleTypes.FALLING_OBSIDIAN_TEAR;
+            case "poof" -> net.minecraft.particle.ParticleTypes.POOF;
+            case "item_snowball" -> net.minecraft.particle.ParticleTypes.ITEM_SNOWBALL;
             default -> null;
         };
         if (p != null) mc.particleManager.addParticle(p, x, y, z, vx, vy, vz);

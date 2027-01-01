@@ -183,6 +183,18 @@ public interface Game {
 
     default void corpseRemove(int handle) {}
 
+    /** Stwór tylko u Ciebie, bez SI (\"vex\", \"phantom\") – do animacji. Zwraca uchwyt albo -1. Usuwa corpseRemove, rusza corpseMove. */
+    default int mobSpawn(String type, double x, double y, double z, float yaw) { return -1; }
+
+    /** Blok „w powietrzu” tylko u Ciebie (niewidoczny stojak z blokiem na głowie), środek bloku w (x,y,z), z napisem albo bez. */
+    default int propSpawn(String item, double x, double y, double z, float yaw, String name) { return -1; }
+
+    /** Nick gracza z TAB-listy albo null. */
+    default String playerName(java.util.UUID id) { return null; }
+
+    /** Kolorowa cząsteczka (pył) tylko u Ciebie. */
+    default void dust(int rgb, float size, double x, double y, double z) {}
+
     /** Piorun tylko u Ciebie (bez ognia i obrażeń). */
     default void lightning(double x, double y, double z) {}
 
