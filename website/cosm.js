@@ -1088,7 +1088,7 @@ function makeTrail(kind, g, sprite) {
 }
 /* ---------------- efekty zabójstwa (kosmetyk „kill”) ----------------
    Ta sama kolejność cząsteczek co w grze (KillFx.java): podgląd odgrywa efekt co 3 s, jakby postać została pokonana. */
-const KILL_NAMES = [['gwiezdny', 'Gwiezdny wybuch'], ['pustka', 'Pustka'], ['duch', 'Duch wojownika'], ['piorun', 'Piorun'], ['totem', 'Totem'], ['serca', 'Rozbite serce'], ['oko', 'Smocze Oko'], ['platki', 'Płatki wiśni'], ['plomien', 'Płomień dusz'], ['fajerwerk', 'Fajerwerk'], ['lod', 'Lodowy wybuch'], ['runy', 'Runy']];
+const KILL_NAMES = [['czarna_dziura', 'Czarna dziura'], ['zapadnia', 'Zapadnia'], ['wniebowstapienie', 'Wniebowstąpienie'], ['porazenie', 'Porażenie'], ['gwiezdny', 'Gwiezdny wybuch'], ['pustka', 'Pustka'], ['duch', 'Duch wojownika'], ['piorun', 'Piorun'], ['totem', 'Totem'], ['serca', 'Rozbite serce'], ['oko', 'Smocze Oko'], ['platki', 'Płatki wiśni'], ['plomien', 'Płomień dusz'], ['fajerwerk', 'Fajerwerk'], ['lod', 'Lodowy wybuch'], ['runy', 'Runy']];
 const PT = { // czas życia (ticki), opór, grawitacja (bloki/tick²), rozmiar (px), addytywnie, rysunek 8×8
   end_rod: [50, .91, .0025, 2.2, 1, '#ffffff', '#e9d5ff'], firework: [26, .91, .004, 1.8, 1, '#fffbe8', '#fde68a'],
   reverse_portal: [36, .96, 0, 1.8, 1, '#c084fc', '#7e22ce'], portal: [30, .88, 0, 1.8, 1, '#d8b4fe', '#9333ea'],
@@ -1111,10 +1111,13 @@ function ptex(type) {
   const t = new T.CanvasTexture(c); t.magFilter = T.NearestFilter; t.minFilter = T.NearestFilter;
   return (PTX[type] = t);
 }
+const KILL_ANIM = { czarna_dziura: 84, zapadnia: 70, wniebowstapienie: 80, porazenie: 52 };
 function makeKill(id) {
   const g = new T.Group(), pool = [], live = [];
+  const LIFE = KILL_ANIM[id] || 40, CYC = LIFE + 20, HS = .6; // w podglądzie niżej niż w grze, żeby zmieściło się w kadrze
+  const body = { lay: 0, y: 0, spin: 0, jit: 0, on: true }; let S0 = null, bolt = null;
   let simTick = -1, rs = 7;
-  const PEAK = { gwiezdny: 5, pustka: 15, duch: 14, piorun: 7, totem: 8, serca: 4, oko: 6, platki: 8, plomien: 18, fajerwerk: 13, lod: 6, runy: 10 }, OFF = 20 + 18 - (PEAK[id] ?? 8);
+  const PEAK = { czarna_dziura: 52, zapadnia: 32, wniebowstapienie: 46, porazenie: 12, gwiezdny: 5, pustka: 15, duch: 14, piorun: 7, totem: 8, serca: 4, oko: 6, platki: 8, plomien: 18, fajerwerk: 13, lod: 6, runy: 10 }, OFF = 20 + 18 - (PEAK[id] ?? 8), ease = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
   const R = () => (rs = (rs * 16807) % 2147483647) / 2147483647, rn = () => R() * 2 - 1;
   const dir = () => { const u = rn(), an = R() * PI * 2, s = Math.sqrt(1 - u * u); return [s * Math.cos(an), u, s * Math.sin(an)]; };
   const emit = (type, x, y, z, vx, vy, vz) => {
@@ -1127,6 +1130,18 @@ function makeKill(id) {
   const play = t => { // t: tick efektu 0–40 (jak w grze)
     const x = 0, y = 0, z = 0;
     switch (id) {
+      case 'czarna_dziura': { const hy = y + 4.2 * HS; if (t >= 14 && t < 74) { const r = .3 + ease((t - 14) / 20) * 1.3; for (let i = 0; i < 10; i++) { const an = t * .35 + i / 10 * PI * 2; emit('reverse_portal', x + Math.cos(an) * r, hy + Math.sin(an * 2) * .06, z + Math.sin(an) * r, -Math.cos(an) * .02, 0, -Math.sin(an) * .02); } for (let i = 0; i < 6; i++) { const an = -t * .5 + i / 6 * PI * 2; emit('end_rod', x + Math.cos(an) * r * 1.35, hy, z + Math.sin(an) * r * 1.35, 0, 0, 0); } for (let i = 0; i < 3; i++) emit('squid_ink', x + rn() * r * .45, hy + rn() * .2, z + rn() * r * .45, 0, 0, 0); }
+        const lift = ease((t - 30) / 40); body.spin += 4 + lift * 30; body.y = lift * 3.7 * HS; if (t >= 30 && t < 70) for (let i = 0; i < 3; i++) emit('portal', x + rn() * .5, body.y + .3, z + rn() * .5, rn() * .1, .25 * HS, rn() * .1);
+        if (t === 70) { body.on = false; for (let i = 0; i < 50; i++) { const v = dir(); emit(i % 3 === 0 ? 'end_rod' : 'reverse_portal', x, hy, z, v[0] * .3, v[1] * .3, v[2] * .3); } } break; }
+      case 'zapadnia': { if (t >= 8 && t < 62) { const r = .4 + ease((t - 8) / 14) * 1.1; for (let i = 0; i < 12; i++) { const an = t * .3 + i / 12 * PI * 2; emit(i % 2 ? 'portal' : 'witch', x + Math.cos(an) * r, y + .05, z + Math.sin(an) * r, 0, .02, 0); } emit('squid_ink', x + rn() * .6, y + .05, z + rn() * .6, 0, 0, 0); }
+        const sink = ease((t - 24) / 34); body.spin += sink * 12; body.y = -sink * 2.2; if (t === 60) { body.on = false; for (let i = 0; i < 30; i++) emit('reverse_portal', x + rn() * .8, y + .1, z + rn() * .8, 0, .25 + R() * .2, 0); } break; }
+      case 'wniebowstapienie': { if (t >= 16 && t < 72) for (let i = 0; i < 4; i++) { const an = R() * PI * 2, r = R() * .7; emit('end_rod', x + Math.cos(an) * r, y + R() * 7 * HS, z + Math.sin(an) * r, 0, .02, 0); }
+        const up = ease((t - 24) / 48); body.spin += 1.5 + up * 3; body.y = up * 5 * HS; if (t % 4 === 0 && t > 24 && t < 72) emit('firework', x + rn() * .4, body.y + .4, z + rn() * .4, 0, -.05, 0);
+        if (t === 72) { body.on = false; for (let i = 0; i < 46; i++) { const v = dir(); emit('end_rod', x, y + 5.3 * HS, z, v[0] * .25, v[1] * .25, v[2] * .25); } } break; }
+      case 'porazenie': { if (t === 0 && bolt) bolt.visible = true; if (t === 8 && bolt) bolt.visible = false;
+        if (t >= 6 && t < 44) { for (let i = 0; i < 3; i++) emit('electric_spark', x + rn() * .9, y + .2 + R() * .4, z + rn() * .9, 0, 0, 0); if (t % 3 === 0) emit('squid_ink', x + rn() * .5, y + .3, z + rn() * .5, 0, .05, 0); }
+        body.jit = t >= 6 && t < 44 && t % 2 === 0 ? rn() * 9 : 0; body.y = t >= 6 && t < 44 && t % 4 === 0 ? .05 : 0;
+        if (t === 44) { body.on = false; for (let i = 0; i < 24; i++) emit('crit', x + rn() * .5, y + .3, z + rn() * .5, rn() * .2, .2, rn() * .2); } break; }
       case 'gwiezdny': if (t === 0) { for (let i = 0; i < 46; i++) { const v = dir(); emit('end_rod', x, y + 1, z, v[0] * .28, v[1] * .28, v[2] * .28); } for (let i = 0; i < 20; i++) { const v = dir(); emit('firework', x, y + 1, z, v[0] * .2, v[1] * .2, v[2] * .2); } } if (t === 6) for (let i = 0; i < 16; i++) emit('end_rod', x + rn() * 1.5, y + 1 + rn(), z + rn() * 1.5, 0, .02, 0); break;
       case 'pustka': if (t < 14) for (let i = 0; i < 10; i++) { const v = dir(), r = 2.6 - t * .12; emit('reverse_portal', x + v[0] * r, y + 1 + v[1] * r, z + v[2] * r, -v[0] * .12, -v[1] * .12, -v[2] * .12); } if (t === 14) { for (let i = 0; i < 40; i++) { const v = dir(); emit('portal', x, y + 1, z, v[0] * .35, v[1] * .35, v[2] * .35); } for (let i = 0; i < 12; i++) emit('squid_ink', x + rn() * .3, y + 1 + rn() * .3, z + rn() * .3, rn() * .08, rn() * .08, rn() * .08); } break;
       case 'duch': if (t < 26) for (let k = 0; k < 2; k++) { const an = t * .5 + k * PI; emit('soul', x + Math.cos(an) * .7, y + t * .1, z + Math.sin(an) * .7, 0, .04, 0); } if (t === 0) for (let i = 0; i < 6; i++) emit('sculk_soul', x + rn() * .4, y + .5, z + rn() * .4, 0, .08, 0); break;
@@ -1142,8 +1157,10 @@ function makeKill(id) {
     }
   };
   const step = tk => {
-    const age = ((tk - OFF) % 60 + 60) % 60;
-    if (age <= 40) play(age);
+    const age = ((tk - OFF) % CYC + CYC) % CYC;
+    if (age === 0) { body.spin = 0; body.on = true; }
+    if (age <= LIFE) play(age); else body.on = false;
+    if (KILL_ANIM[id]) body.lay = Math.min(1, Math.sqrt(Math.max(0, age) / 20 * 1.6));
     for (let i = live.length - 1; i >= 0; i--) {
       const p = live[i], d = PT[p.type];
       p.age++;
@@ -1152,9 +1169,10 @@ function makeKill(id) {
       if (p.age >= p.life) { p.s.visible = false; pool.push(p.s); live.splice(i, 1); }
     }
   };
-  return { obj: g, update(t) {
+  if (id === 'porazenie') { const pts = []; let px = 0, pz = 0; for (let h = 120; h >= 0; h -= 8) { pts.push(new T.Vector3(px, h, pz)); px += (R() - .5) * 8; pz += (R() - .5) * 8; } bolt = new T.Line(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({ color: 0xe0f2fe, transparent: true, blending: T.AdditiveBlending })); bolt.visible = false; g.add(bolt); }
+  return { obj: g, bind(S) { S0 = S; }, unbind() { if (S0) { S0.pl.root.visible = true; } S0 = null; }, update(t) {
     const now = Math.floor(t * 20);
-    if (simTick < 0 || now < simTick || now - simTick > 80) { live.forEach(p => { p.s.visible = false; pool.push(p.s); }); live.length = 0; simTick = now - (((now - OFF) % 60 + 60) % 60) - 1; }
+    if (simTick < 0 || now < simTick || now - simTick > 80) { live.forEach(p => { p.s.visible = false; pool.push(p.s); }); live.length = 0; simTick = now - (((now - OFF) % CYC + CYC) % CYC) - 1; }
     while (simTick < now) step(++simTick);
     const f = (t * 20) % 1;
     live.forEach(p => {
@@ -1167,6 +1185,10 @@ function makeKill(id) {
       p.s.material.opacity = Math.min(1, (1 - k) * 2.5);
       if (p.type === 'electric_spark' || p.type === 'end_rod') p.s.material.opacity *= .75 + .25 * Math.sin(p.age * 2 + p.sx * 9);
     });
+    if (S0 && KILL_ANIM[id]) { // ciało: pada na bok (jak po śmierci w grze), potem unosi się / zapada i wiruje
+      const R0 = S0.pl.root; R0.visible = body.on; R0.rotation.order = 'YXZ';
+      R0.rotation.y = (body.spin + body.jit) * PI / 180; R0.rotation.z = -body.lay * PI / 2; R0.position.y = body.y * 16;
+    }
   } };
 }
 const CATS = [
@@ -1193,7 +1215,7 @@ function scene(canvasEl, w, h) {
   const pl = makePlayer(); const spin = new T.Group(); spin.add(pl.root); sc.add(spin);
   return { r, sc, cam, pl, spin, worn: {} };
 }
-const wear = (S, cat, id) => { if (cat === 'emote') { S.emote = id; if (S.prop) { S.spin.remove(S.prop.obj); S.prop = null; } if (id && PROPS[id]) { S.prop = PROPS[id](); S.spin.add(S.prop.obj); } return; } if (S.worn[cat]) { S.worn[cat].obj.parent.remove(S.worn[cat].obj); delete S.worn[cat]; } if (id) { const o = build(cat, id); S.worn[cat] = o; if (cat === 'hat') { o.obj.position.y -= 24; S.pl.head.add(o.obj); } else if (cat === 'cape' || cat === 'wings' || cat === 'back') S.pl.root.add(o.obj); else S.spin.add(o.obj); } };
+const wear = (S, cat, id) => { if (cat === 'emote') { S.emote = id; if (S.prop) { S.spin.remove(S.prop.obj); S.prop = null; } if (id && PROPS[id]) { S.prop = PROPS[id](); S.spin.add(S.prop.obj); } return; } if (S.worn[cat]) { S.worn[cat].unbind && S.worn[cat].unbind(); S.worn[cat].obj.parent.remove(S.worn[cat].obj); delete S.worn[cat]; } if (id) { const o = build(cat, id); S.worn[cat] = o; if (o.bind) o.bind(S); if (cat === 'hat') { o.obj.position.y -= 24; S.pl.head.add(o.obj); } else if (cat === 'cape' || cat === 'wings' || cat === 'back') S.pl.root.add(o.obj); else S.spin.add(o.obj); } };
 const tick = (S, t, walk) => {
   const R0 = S.pl.root; R0.position.set(0, 0, 0); R0.rotation.order = 'XYZ'; R0.rotation.set(0, 0, 0);
   [S.pl.head, S.pl.armR, S.pl.armL, S.pl.legR, S.pl.legL].forEach(o => o.rotation.set(0, 0, 0));
@@ -1227,7 +1249,7 @@ const vSite = site ? viewer(site, 460, 520, [0, 20, 118], [0, 18, 0], PI * .8) :
 if (vSite) vSite.solo = true;
 if (vSite) {
   const nowEl = document.getElementById('wsNow');
-  const looks = [['wings', 'krysztalowe', 'Skrzydła Kryształowe 3D'], ['hat', 'antenki', 'Antenki kosmity'], ['pet', 'kometa', 'Kometa'], ['cape', 'nebula', 'Peleryna Mgławica Void'], ['aura', 'pustka', 'Aura Wir pustki'], ['back', 'jetpack', 'Jetpack'], ['nametag', 'tecza', 'Nick Tęcza'], ['hat', 'korona', 'Korona'], ['pet', 'ufo', 'Mini UFO'], ['fx', 'tornado', 'Tornado'], ['wings', 'feniks', 'Skrzydła Feniks'], ['cape', 'portal', 'Peleryna Portal'], ['pet', 'meduza', 'Meduza'], ['wings', 'zebatki', 'Skrzydła Zębatki 3D'], ['hat', 'wiking', 'Hełm wikinga'], ['fx', 'krag', 'Magiczny krąg'], ['wings', 'ostrza', 'Neonowe ostrza 3D'], ['kill', 'oko', 'Efekt zabójstwa: Smocze Oko'], ['cape', 'smocze_oko', 'Peleryna Smocze Oko'], ['kill', 'gwiezdny', 'Efekt zabójstwa: Gwiezdny wybuch'], ['emote', 'taniec', 'Emotka: Taniec'], ['emote', null, 'Bez emotki']];
+  const looks = [['wings', 'krysztalowe', 'Skrzydła Kryształowe 3D'], ['hat', 'antenki', 'Antenki kosmity'], ['pet', 'kometa', 'Kometa'], ['cape', 'nebula', 'Peleryna Mgławica Void'], ['aura', 'pustka', 'Aura Wir pustki'], ['back', 'jetpack', 'Jetpack'], ['nametag', 'tecza', 'Nick Tęcza'], ['hat', 'korona', 'Korona'], ['pet', 'ufo', 'Mini UFO'], ['fx', 'tornado', 'Tornado'], ['wings', 'feniks', 'Skrzydła Feniks'], ['cape', 'portal', 'Peleryna Portal'], ['pet', 'meduza', 'Meduza'], ['wings', 'zebatki', 'Skrzydła Zębatki 3D'], ['hat', 'wiking', 'Hełm wikinga'], ['fx', 'krag', 'Magiczny krąg'], ['wings', 'ostrza', 'Neonowe ostrza 3D'], ['kill', 'czarna_dziura', 'Efekt zabójstwa: Czarna dziura'], ['kill', 'oko', 'Efekt zabójstwa: Smocze Oko'], ['cape', 'smocze_oko', 'Peleryna Smocze Oko'], ['kill', 'gwiezdny', 'Efekt zabójstwa: Gwiezdny wybuch'], ['emote', 'taniec', 'Emotka: Taniec'], ['emote', null, 'Bez emotki']];
   let li = 0; const step = () => { const [c2, id, n] = looks[li % looks.length]; wear(vSite.S, c2, id); if (nowEl) nowEl.textContent = n; li++; };
   step(); step(); setInterval(step, 2600);
 }
