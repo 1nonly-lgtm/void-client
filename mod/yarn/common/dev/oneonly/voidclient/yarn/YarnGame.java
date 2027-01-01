@@ -433,6 +433,6 @@ public final class YarnGame implements Game {
             case "enchant" -> net.minecraft.particle.ParticleTypes.ENCHANT;
             default -> null;
         };
-        if (p != null) mc.world.addParticle(p, x, y, z, vx, vy, vz);
+        if (p != null) mc.particleManager.addParticle(p, x, y, z, vx, vy, vz);
     }
 }
