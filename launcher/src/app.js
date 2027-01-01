@@ -683,6 +683,8 @@ const WHATS_NEW = [
   'Skok w nadprzestrzeń po kliknięciu GRAJ',
   'Pasek bossa w stylu Void: procenty, poświata i płynne ubywanie życia',
   'Menu Minecrafta w kolorach Void: przyciski, suwaki, pola tekstowe i tła (1.20.2+)',
+  'Efekty zabójstwa – 12 efektów (m.in. Smocze Oko, Pustka, Piorun), widzą je gracze Void (Kosmetyki → Zabójstwa)',
+  'Trwałość narzędzia: procent i pasek przedmiotu w ręce, ostrzeżenie z dźwiękiem, zanim się zniszczy',
   'Nowa peleryna Smocze Oko – mrugające oko z mgławicą, które rozgląda się na boki',
   'Moje paczki: włączaj resource packi i ustawiaj ich kolejność prosto w launcherze (Mody → Moje paczki)',
   'Emotki z dźwiękiem – muzyczka i efekty z gry, słyszą je gracze Void (w grze: Opcje → Dźwięki emotek)',

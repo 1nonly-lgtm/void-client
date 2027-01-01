@@ -42,6 +42,8 @@ public final class Config {
         Integer spotifyStyle, armorStyle;
         Boolean armorWarn;
         Boolean emoteSounds;
+        Integer toolLevel;
+        Boolean toolSound;
         Integer emoteVolume;
         List<Waypoints.Point> waypoints = new ArrayList<>();
         Map<String, Entry> modules = new HashMap<>();
@@ -101,6 +103,8 @@ public final class Config {
             if (d.spotifyStyle != null) Modules.SPOTIFY.style = Math.floorMod(d.spotifyStyle, 3);
             if (d.armorStyle != null) Modules.ARMOR.style = Math.floorMod(d.armorStyle, 3);
             if (d.armorWarn != null) Modules.ARMOR.warn = d.armorWarn;
+            if (d.toolLevel != null) Modules.TOOL.level = Math.floorMod(d.toolLevel, Modules.ToolDurability.LEVELS.length);
+            if (d.toolSound != null) Modules.TOOL.sound = d.toolSound;
             if (d.emoteSounds != null) dev.oneonly.voidclient.core.cosmetic.EmoteSounds.enabled = d.emoteSounds;
             if (d.emoteVolume != null) dev.oneonly.voidclient.core.cosmetic.EmoteSounds.volume = Math.max(0, Math.min(100, d.emoteVolume));
             if (d.miningTime != null) Modules.MINING.time = d.miningTime;
@@ -160,6 +164,8 @@ public final class Config {
         d.spotifyStyle = Modules.SPOTIFY.style;
         d.armorStyle = Modules.ARMOR.style;
         d.armorWarn = Modules.ARMOR.warn;
+        d.toolLevel = Modules.TOOL.level;
+        d.toolSound = Modules.TOOL.sound;
         d.emoteSounds = dev.oneonly.voidclient.core.cosmetic.EmoteSounds.enabled;
         d.emoteVolume = dev.oneonly.voidclient.core.cosmetic.EmoteSounds.volume;
         d.miningTime = Modules.MINING.time;

@@ -24,6 +24,7 @@ public final class Modules {
     public static final Clock CLOCK = add(new Clock());
     public static final Keystrokes KEYSTROKES = add(new Keystrokes());
     public static final Armor ARMOR = add(new Armor());
+    public static final ToolDurability TOOL = add(new ToolDurability());
     public static final Watermark WATERMARK = add(new Watermark());
     public static final ToggleSprint TOGGLE_SPRINT = add(new ToggleSprint());
     public static final Zoom ZOOM = add(new Zoom());
@@ -54,6 +55,7 @@ public final class Modules {
     public static final Simple SATURATION = add(new Simple("saturation", "Nasycenie", "Złota obwódka na pasku głodu – ile jeszcze nie zgłodniejesz", true));
     public static final Simple NAMETAG = add(new Simple("nametag", "Własny nick nad głową", "Twój nick widoczny w F5 – z gradientem w kolorze akcentu", true));
     public static final Simple BOSSBAR = add(new Simple("bossbar", "Pasek bossa Void", "Pasek bossa z procentami, poświatą i płynnym ubywaniem życia", true));
+    public static final Simple KILLFX = add(new Simple("killfx", "Efekty zabójstwa", "Pokazuje efekty zabójstwa graczy Void (kosmetyk „Zabójstwa”) – także Twoje", true));
     public static final Simple CAPE3D = add(new Simple("cape3d", "Falująca peleryna", "Peleryny Void falują jak materiał i mają grubość (widzisz to Ty)", true));
     public static final Simple HEARTS = add(new Simple("hearts", "Animowane serca", "Serca pękają przy obrażeniach, iskrzą przy leczeniu i biją, gdy masz mało życia", true));
     public static final Simple PAUSE_MENU = add(new Simple("pausemenu", "Menu pauzy Void", "Fioletowa mgła, gwiazdy, logo i świecące przyciski w menu pod Esc", true));
@@ -222,6 +224,54 @@ public final class Modules {
                 t = s.count() > 1 ? Integer.toString(s.count()) : "";
             }
             g.text(t, x + 20, sy + 4, color, Theme.textShadow);
+        }
+    }
+
+    /** Wytrzymałość przedmiotu w ręce: procent i pasek, ostrzeżenie (napis i dźwięk), zanim się zniszczy. */
+    public static final class ToolDurability extends HudModule {
+        public static final int[] LEVELS = {5, 10, 20};
+        public int level = 1;
+        public boolean sound = true;
+        private int lastMax = -1;
+        private boolean warned;
+
+        ToolDurability() { super("tooldur", "Trwałość narzędzia", "Ile zostało wytrzymałości przedmiotu w ręce – ostrzega, zanim się zniszczy", true, 4, 280); }
+
+        public int threshold() { return LEVELS[Math.floorMod(level, LEVELS.length)]; }
+
+        @Override public int width(Gfx g) { return 18 + 4 + 40 + 4 + g.width("100%") + 4; }
+
+        @Override public int height(Gfx g) { return 18; }
+
+        /** Co tick (VoidCore): raz na przedmiot, gdy spadnie poniżej progu. */
+        public void checkWarn(Game game) {
+            if (!isEnabled() || !game.hasPlayer()) return;
+            Game.Slot s = game.slot(4);
+            if (s.empty() || !s.damageable() || s.max() <= 0) { warned = false; lastMax = -1; return; }
+            if (s.max() != lastMax) { lastMax = s.max(); warned = false; }
+            float pct = 100f * s.left() / s.max();
+            if (pct >= threshold()) { warned = false; return; }
+            if (warned) return;
+            warned = true;
+            dev.oneonly.voidclient.core.VoidCore.toast("⚠ Narzędzie w ręce: zostało " + Math.max(1, Math.round(pct)) + "% (" + s.left() + " użyć) – zmień albo napraw");
+            if (sound) try { game.playSoundAt(game.selfUuid(), "minecraft:block.note_block.bell", .8f, .7f); } catch (Throwable ignored) {}
+        }
+
+        @Override
+        public void render(Gfx g, Game game) {
+            if (!game.hasPlayer()) return;
+            Game.Slot s = game.slot(4);
+            if (s.empty() || !s.damageable() || s.max() <= 0) return;
+            box(g, width(g), height(g));
+            float pct = s.left() / (float) s.max();
+            boolean low = pct * 100 < threshold();
+            int color = low ? 0xFFFF5555 : pct < 0.4f ? 0xFFFFC94D : 0xFF6EE7A8;
+            if (low && (System.currentTimeMillis() / 400) % 2 == 0) color = 0xFFFFB4B4; // miga
+            g.item(s.stack(), x + 1, y + 1);
+            int bx = x + 22, by = y + 7, bw = 40;
+            g.fill(bx, by, bx + bw, by + 4, 0xFF1A1030);
+            g.fill(bx, by, bx + Math.max(1, Math.round(bw * pct)), by + 4, color);
+            g.text(Math.round(pct * 100) + "%", bx + bw + 4, y + 5, color, Theme.textShadow);
         }
     }
 

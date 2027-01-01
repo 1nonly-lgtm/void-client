@@ -1129,6 +1129,88 @@ function makeTrail(kind, g, sprite) {
     });
   } };
 }
+/* ---------------- efekty zabójstwa (kosmetyk „kill”) ----------------
+   Ta sama kolejność cząsteczek co w grze (KillFx.java): podgląd odgrywa efekt co 3 s, jakby postać została pokonana. */
+const KILL_NAMES = [['gwiezdny', 'Gwiezdny wybuch'], ['pustka', 'Pustka'], ['duch', 'Duch wojownika'], ['piorun', 'Piorun'], ['totem', 'Totem'], ['serca', 'Rozbite serce'], ['oko', 'Smocze Oko'], ['platki', 'Płatki wiśni'], ['plomien', 'Płomień dusz'], ['fajerwerk', 'Fajerwerk'], ['lod', 'Lodowy wybuch'], ['runy', 'Runy']];
+const PT = { // czas życia (ticki), opór, grawitacja (bloki/tick²), rozmiar (px), addytywnie, rysunek 8×8
+  end_rod: [50, .91, .0025, 2.2, 1, '#ffffff', '#e9d5ff'], firework: [26, .91, .004, 1.8, 1, '#fffbe8', '#fde68a'],
+  reverse_portal: [36, .96, 0, 1.8, 1, '#c084fc', '#7e22ce'], portal: [30, .88, 0, 1.8, 1, '#d8b4fe', '#9333ea'],
+  squid_ink: [20, .88, 0, 2.6, 0, '#0b0b10', '#1f1f2b'], soul: [32, .96, -.002, 2.6, 1, '#a5f3fc', '#22d3ee'],
+  sculk_soul: [32, .96, -.002, 2.6, 1, '#5eead4', '#0d9488'], electric_spark: [9, 1, 0, 1.6, 1, '#e0f2fe', '#7dd3fc'],
+  crit: [14, .7, .02, 1.6, 0, '#f5e6c8', '#c9a86b'], totem: [40, .93, .02, 1.8, 1, '#bef264', '#facc15'],
+  heart: [16, .86, 0, 3, 0, 'heart'], witch: [22, .96, -.002, 1.8, 1, '#e879f9', '#a21caf'],
+  cherry: [60, .98, .003, 2.2, 0, '#fbcfe8', '#f472b6'], soul_fire: [22, .96, -.001, 2.4, 1, '#a5f3fc', '#06b6d4'],
+  snowflake: [40, .95, .003, 2, 0, 'flake'], enchant: [22, 1, 0, 2, 1, '#e9d5ff', '#a78bfa', 'glyph']
+};
+const PTX = {};
+function ptex(type) {
+  if (PTX[type]) return PTX[type];
+  const d = PT[type], c = canvas(8, 8), x = c.getContext('2d');
+  if (d[5] === 'heart') { x.fillStyle = '#ef4444'; [[1, 1, 2, 1], [5, 1, 2, 1], [0, 2, 8, 2], [1, 4, 6, 1], [2, 5, 4, 1], [3, 6, 2, 1]].forEach(r => x.fillRect(...r)); x.fillStyle = '#fca5a5'; x.fillRect(1, 2, 1, 1); }
+  else if (d[5] === 'flake') { x.fillStyle = '#f0f9ff'; x.fillRect(3, 0, 2, 8); x.fillRect(0, 3, 8, 2); x.fillRect(1, 1, 1, 1); x.fillRect(6, 1, 1, 1); x.fillRect(1, 6, 1, 1); x.fillRect(6, 6, 1, 1); }
+  else if (d[7] === 'glyph') { x.fillStyle = d[5]; [[1, 1, 1, 5], [1, 1, 4, 1], [4, 1, 1, 3], [2, 3, 3, 1], [5, 5, 2, 1]].forEach(r => x.fillRect(...r)); }
+  else { x.fillStyle = d[6]; x.fillRect(1, 1, 6, 6); x.fillStyle = d[5]; x.fillRect(2, 2, 4, 4); x.fillRect(3, 1, 2, 6); x.fillRect(1, 3, 6, 2); }
+  const t = new T.CanvasTexture(c); t.magFilter = T.NearestFilter; t.minFilter = T.NearestFilter;
+  return (PTX[type] = t);
+}
+function makeKill(id) {
+  const g = new T.Group(), pool = [], live = [];
+  let simTick = -1, rs = 7;
+  const PEAK = { gwiezdny: 5, pustka: 15, duch: 14, piorun: 7, totem: 8, serca: 4, oko: 6, platki: 8, plomien: 18, fajerwerk: 13, lod: 6, runy: 10 }, OFF = 20 + 18 - (PEAK[id] ?? 8);
+  const R = () => (rs = (rs * 16807) % 2147483647) / 2147483647, rn = () => R() * 2 - 1;
+  const dir = () => { const u = rn(), an = R() * PI * 2, s = Math.sqrt(1 - u * u); return [s * Math.cos(an), u, s * Math.sin(an)]; };
+  const emit = (type, x, y, z, vx, vy, vz) => {
+    if (live.length > 420) return;
+    let s = pool.pop();
+    if (!s) { s = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthWrite: false })); g.add(s); }
+    const d = PT[type]; s.material.map = ptex(type); s.material.blending = d[4] ? T.AdditiveBlending : T.NormalBlending; s.material.needsUpdate = true; s.visible = true;
+    live.push({ s, type, x, y, z, vx, vy, vz, age: 0, life: d[0] * (.7 + R() * .5), sx: x, sy: y, sz: z });
+  };
+  const play = t => { // t: tick efektu 0–40 (jak w grze)
+    const x = 0, y = 0, z = 0;
+    switch (id) {
+      case 'gwiezdny': if (t === 0) { for (let i = 0; i < 46; i++) { const v = dir(); emit('end_rod', x, y + 1, z, v[0] * .28, v[1] * .28, v[2] * .28); } for (let i = 0; i < 20; i++) { const v = dir(); emit('firework', x, y + 1, z, v[0] * .2, v[1] * .2, v[2] * .2); } } if (t === 6) for (let i = 0; i < 16; i++) emit('end_rod', x + rn() * 1.5, y + 1 + rn(), z + rn() * 1.5, 0, .02, 0); break;
+      case 'pustka': if (t < 14) for (let i = 0; i < 10; i++) { const v = dir(), r = 2.6 - t * .12; emit('reverse_portal', x + v[0] * r, y + 1 + v[1] * r, z + v[2] * r, -v[0] * .12, -v[1] * .12, -v[2] * .12); } if (t === 14) { for (let i = 0; i < 40; i++) { const v = dir(); emit('portal', x, y + 1, z, v[0] * .35, v[1] * .35, v[2] * .35); } for (let i = 0; i < 12; i++) emit('squid_ink', x + rn() * .3, y + 1 + rn() * .3, z + rn() * .3, rn() * .08, rn() * .08, rn() * .08); } break;
+      case 'duch': if (t < 26) for (let k = 0; k < 2; k++) { const an = t * .5 + k * PI; emit('soul', x + Math.cos(an) * .7, y + t * .1, z + Math.sin(an) * .7, 0, .04, 0); } if (t === 0) for (let i = 0; i < 6; i++) emit('sculk_soul', x + rn() * .4, y + .5, z + rn() * .4, 0, .08, 0); break;
+      case 'piorun': if (t < 9 && t % 3 === 0) { let px = x + rn() * .4, pz = z + rn() * .4; for (let h = 7; h > 0; h -= .25) { px += rn() * .25; pz += rn() * .25; emit('electric_spark', px, y + h, pz, 0, 0, 0); } } if (t === 8) for (let i = 0; i < 24; i++) { const v = dir(); emit('crit', x, y + .2, z, v[0] * .6, Math.abs(v[1]) * .5, v[2] * .6); } break;
+      case 'totem': if (t < 10) for (let i = 0; i < 8; i++) emit('totem', x, y + .4, z, rn() * .35, .4 + R() * .4, rn() * .35); break;
+      case 'serca': if (t === 0) for (let i = 0; i < 14; i++) { const an = i / 14 * PI * 2; emit('heart', x + Math.cos(an) * .4, y + 1.2, z + Math.sin(an) * .4, Math.cos(an) * .2, .05, Math.sin(an) * .2); } if (t === 2) for (let i = 0; i < 20; i++) emit('crit', x + rn() * .5, y + 1.2, z + rn() * .5, rn() * .2, .1, rn() * .2); break;
+      case 'oko': if (t === 0) { const oy = y + 2.4; for (let i = 0; i <= 40; i++) { const u = i / 40 * 2 - 1, h = .6 * (1 - u * u); for (const s of [-1, 1]) emit('end_rod', x + u * 1.3, oy + s * h, z, 0, 0, 0); } for (let i = 0; i < 46; i++) { const an = R() * PI * 2, rr = .22 + R() * .3; emit('witch', x + Math.cos(an) * rr, oy + Math.sin(an) * rr, z, 0, 0, 0); } for (let v = -.5; v <= .5; v += .07) emit('squid_ink', x, oy + v, z + .02, 0, 0, 0); } break;
+      case 'platki': if (t < 6) for (let i = 0; i < 14; i++) emit('cherry', x + rn() * .6, y + 1.5 + rn() * .5, z + rn() * .6, rn() * .25, .15 + R() * .2, rn() * .25); break;
+      case 'plomien': if (t < 24) for (let k = 0; k < 2; k++) { const an = t * .55 + k * PI; emit('soul_fire', x + Math.cos(an) * .8, y + t * .13, z + Math.sin(an) * .8, 0, .01, 0); } break;
+      case 'fajerwerk': if (t < 10) emit('firework', x + rn() * .05, y + t * .32, z + rn() * .05, 0, -.05, 0); if (t === 10) for (let i = 0; i < 60; i++) { const v = dir(); emit(i % 2 ? 'firework' : 'end_rod', x, y + 3.2, z, v[0] * .35, v[1] * .35, v[2] * .35); } break;
+      case 'lod': if (t === 0) for (let i = 0; i < 50; i++) { const v = dir(); emit('snowflake', x, y + 1, z, v[0] * .35, v[1] * .35, v[2] * .35); } if (t === 3) for (let i = 0; i < 18; i++) { const an = i / 18 * PI * 2; emit('end_rod', x + Math.cos(an) * 1.6, y + .1, z + Math.sin(an) * 1.6, 0, .01, 0); } break;
+      case 'runy': if (t < 16) for (let i = 0; i < 6; i++) { const an = R() * PI * 2; emit('enchant', x, y + 1.6, z, Math.cos(an) * 2.2, R() * 1.2 - .2, Math.sin(an) * 2.2); } if (t === 0) for (let i = 0; i < 24; i++) { const an = i / 24 * PI * 2; emit('end_rod', x + Math.cos(an) * 1.2, y + .1, z + Math.sin(an) * 1.2, 0, .015, 0); } break;
+    }
+  };
+  const step = tk => {
+    const age = ((tk - OFF) % 60 + 60) % 60;
+    if (age <= 40) play(age);
+    for (let i = live.length - 1; i >= 0; i--) {
+      const p = live[i], d = PT[p.type];
+      p.age++;
+      if (p.type === 'enchant') { /* w grze leci z (poz + v) do poz */ }
+      else { p.x += p.vx; p.y += p.vy; p.z += p.vz; p.vx *= d[1]; p.vy = p.vy * d[1] - d[2]; p.vz *= d[1]; }
+      if (p.age >= p.life) { p.s.visible = false; pool.push(p.s); live.splice(i, 1); }
+    }
+  };
+  return { obj: g, update(t) {
+    const now = Math.floor(t * 20);
+    if (simTick < 0 || now < simTick || now - simTick > 80) { live.forEach(p => { p.s.visible = false; pool.push(p.s); }); live.length = 0; simTick = now - (((now - OFF) % 60 + 60) % 60) - 1; }
+    while (simTick < now) step(++simTick);
+    const f = (t * 20) % 1;
+    live.forEach(p => {
+      const d = PT[p.type], k = p.age / p.life;
+      let X = p.x, Y = p.y, Z = p.z;
+      if (p.type === 'enchant') { const u = 1 - Math.min(1, (p.age + f) / p.life); X = p.sx + p.vx * u; Y = p.sy + p.vy * u - (1 - u) * .2; Z = p.sz + p.vz * u; }
+      p.s.position.set(X * 16, Y * 16, Z * 16);
+      const sz = 1.6 * d[3] * (p.type === 'end_rod' || p.type === 'firework' ? 1 - k * .6 : 1);
+      p.s.scale.set(sz, sz, 1);
+      p.s.material.opacity = Math.min(1, (1 - k) * 2.5);
+      if (p.type === 'electric_spark' || p.type === 'end_rod') p.s.material.opacity *= .75 + .25 * Math.sin(p.age * 2 + p.sx * 9);
+    });
+  } };
+}
 const CATS = [
   { id: 'cape', name: 'Peleryny', items: CAPES.map(([id, n]) => [id, n]) },
   { id: 'wings', name: 'Skrzydła', items: [['krwawe', 'Krwawe'], ['mietowe', 'Miętowe'], ['lawendowe', 'Lawendowe'], ['cytrynowe', 'Cytrynowe'], ['turkusowe', 'Turkusowe'], ['grafitowe', 'Grafitowe'], ['koralowe', 'Koralowe'], ['malinowe', 'Malinowe'], ['bursztynowe', 'Bursztynowe'], ['kosmiczne', 'Kosmiczne'], ['m_natury', 'Małe natury'], ['m_cyber', 'Małe cyber'], ['m_teczowe', 'Małe tęczowe'], ['m_plazmowe', 'Małe plazmowe'], ['m_lawowe', 'Małe lawowe'], ['m_zorzowe', 'Małe zorzowe'], ['m_glitch', 'Małe glitch'], ['m_kosciane', 'Małe kościane'], ['m_mechaniczne', 'Małe mechaniczne'], ['m_diamentowe', 'Małe diamentowe 3D'], ['m_ametystowe', 'Małe ametystowe 3D'], ['m_szmaragdowe', 'Małe szmaragdowe 3D'], ['m_rubinowe', 'Małe rubinowe 3D'], ['m_ostrza', 'Małe neonowe ostrza 3D'], ['m_szkielet', 'Mały szkielet smoka 3D'], ['m_kule', 'Małe świetliste kule 3D'], ['m_krwawe', 'Małe krwawe'], ['m_mietowe', 'Małe miętowe'], ['m_lawendowe', 'Małe lawendowe'], ['m_cytrynowe', 'Małe cytrynowe'], ['m_turkusowe', 'Małe turkusowe'], ['m_grafitowe', 'Małe grafitowe'], ['m_koralowe', 'Małe koralowe'], ['m_malinowe', 'Małe malinowe'], ['m_bursztynowe', 'Małe bursztynowe'], ['m_kosmiczne', 'Małe kosmiczne'], ['m_nocne', 'Małe nocne'], ['m_oceaniczne', 'Małe oceaniczne'], ['m_zlote', 'Małe złote'], ['m_sniezne', 'Małe śnieżne'], ['m_pawie', 'Małe pawie'], ['m_zachodu', 'Małe zachodu'], ['m_matrix', 'Małe matrix'], ['m_burzowe', 'Małe burzowe'], ['anielskie', 'Anielskie'], ['zlote', 'Złote'], ['feniks', 'Feniks'], ['ogniste', 'Ogniste'], ['krysztalowe', 'Kryształowe 3D'], ['pikselowe', 'Pikselowe 3D'], ['galaktyczne', 'Galaktyczne'], ['cyber', 'Cyber'], ['teczowe', 'Tęczowe'], ['natury', 'Natury'], ['nietoperza', 'Nietoperza'], ['plazmowe', 'Plazmowe'], ['lawowe', 'Lawowe'], ['zorzowe', 'Zorzowe'], ['glitch', 'Glitch'], ['sniezne', 'Śnieżne'], ['kruka', 'Kruka'], ['pawie', 'Pawie'], ['rozowe', 'Różowe'], ['diamentowe', 'Diamentowe 3D'], ['ametystowe', 'Ametystowe 3D'], ['ostrza', 'Neonowe ostrza 3D'], ['ostrzalod', 'Lodowe ostrza 3D'], ['szmaragdowe', 'Szmaragdowe 3D'], ['rubinowe', 'Rubinowe 3D'], ['zlotepix', 'Złote pikselowe 3D'], ['snieznepix', 'Śnieżne pikselowe 3D'], ['szkielet', 'Szkielet smoka 3D'], ['zebatki', 'Zębatki 3D'], ['kule', 'Świetliste kule 3D'], ['demona', 'Demona'], ['smocze', 'Smocze'], ['cienia', 'Cienia'], ['lodowe', 'Lodowe'], ['kosciane', 'Kościane'], ['mechaniczne', 'Mechaniczne'], ['motyle', 'Motyle'], ['wrozki', 'Wróżki'], ['energia', 'Energia'], ['m_anielskie', 'Małe anielskie'], ['m_demona', 'Małe demona'], ['m_nietoperza', 'Małe nietoperza'], ['m_smocze', 'Małe smocze'], ['m_feniks', 'Mały feniks'], ['m_kruka', 'Małe kruka'], ['m_rozowe', 'Małe różowe'], ['m_ogniste', 'Małe ogniste'], ['m_galaktyczne', 'Małe galaktyczne'], ['m_cienia', 'Małe cienia'], ['m_lodowe', 'Małe lodowe'], ['m_energia', 'Mała energia'], ['m_motyle', 'Małe motyle'], ['m_wrozki', 'Małe wróżki'], ['m_krysztalowe', 'Małe kryształowe 3D'], ['m_pikselowe', 'Małe pikselowe 3D'], ['zachodu', 'Zachodu'], ['oceaniczne', 'Oceaniczne'], ['nocne', 'Nocne'], ['matrix', 'Matrix'], ['burzowe', 'Burzowe']] },
@@ -1136,11 +1218,12 @@ const CATS = [
   { id: 'pet', name: 'Zwierzaki', items: [['panda', 'Panda'], ['zabka', 'Żabka'], ['grzybek', 'Grzybek'], ['kruk', 'Kruk'], ['kometa', 'Kometa'], ['wieloryb', 'Wieloryb'], ['smok', 'Mini smok'], ['duch', 'Duszek'], ['slime', 'Slime'], ['pszczola', 'Pszczółka'], ['aksolotl', 'Aksolotl'], ['kot', 'Kotek'], ['lisek', 'Lisek'], ['pingwin', 'Pingwin'], ['sowa', 'Sowa'], ['dron', 'Dron'], ['krolik', 'Królik'], ['nietoperz', 'Nietoperz'], ['meduza', 'Meduza'], ['kurczak', 'Kurczaczek'], ['zolw', 'Żółw'], ['feniks', 'Feniks'], ['ufo', 'Mini UFO'], ['voidbot', 'Void Bot'], ['piesek', 'Piesek'], ['rybka', 'Rybka w kuli'], ['dino', 'Dinozaur'], ['rakieta', 'Mini rakieta']] },
   { id: 'back', name: 'Plecaki', items: [['plecak', 'Plecak podróżnika'], ['jetpack', 'Jetpack'], ['gitara', 'Gitara'], ['kolczan', 'Kołczan'], ['miecz', 'Kryształowy miecz'], ['tarcza', 'Tarcza gwiazdy'], ['skrzynia', 'Skrzynia skarbów'], ['parasol', 'Parasol'], ['deskorolka', 'Deskorolka'], ['luk', 'Łuk'], ['tornister', 'Tornister'], ['boombox', 'Boombox']] },
   { id: 'aura', name: 'Aury', items: [['ogien', 'Ognisty krąg'], ['lod', 'Lodowe kryształy'], ['runy', 'Krąg run'], ['pustka', 'Wir pustki'], ['kwiaty', 'Łąka'], ['prad', 'Burza'], ['serca', 'Krąg serc'], ['gwiazdy', 'Krąg gwiazd'], ['nuty', 'Krąg nut'], ['liscie', 'Wir liści'], ['woda', 'Fale wody'], ['roza', 'Różowe kryształy']] },
+  { id: 'kill', name: 'Zabójstwa', items: KILL_NAMES },
   { id: 'nametag', name: 'Nicki', items: NAMETAGS },
   { id: 'emote', name: 'Emotki', items: EMOTE_NAMES },
   { id: 'fx', name: 'Efekty', items: [['orbity', 'Orbity'], ['aura', 'Aura'], ['ogien', 'Pierścień ognia'], ['blyskawice', 'Błyskawice'], ['serca', 'Serduszka'], ['nuty', 'Nuty'], ['snieg', 'Śnieżyca'], ['liscie', 'Jesienne liście'], ['babelki', 'Bąbelki'], ['runy', 'Runy'], ['pyl', 'Gwiezdny pył'], ['tornado', 'Tornado'], ['krag', 'Magiczny krąg'], ['motylki', 'Motylki'], ['swietliki', 'Świetliki'], ['dziura', 'Czarna dziura'], ['platki', 'Płatki wiśni'], ['konfetti', 'Konfetti'], ['chmurka', 'Deszczowa chmurka'], ['fajerwerki', 'Fajerwerki'], ['dna', 'Spirala DNA'], ['gwiazdki', 'Gwiazdki nad głową'], ['iskry', 'Iskry'], ['kostki', 'Lewitujące kostki'], ['slad_ogien', 'Ślad ognia'], ['slad_tecza', 'Tęczowy ślad'], ['slad_gwiazdy', 'Ślad gwiazd'], ['slad_platki', 'Ślad płatków'], ['slad_dym', 'Ślad dymu'], ['slad_serca', 'Ślad serc'], ['slad_snieg', 'Śnieżny ślad'], ['slad_nuty', 'Ślad nut'], ['slad_kostki', 'Ślad pikseli'], ['slad_babelki', 'Ślad bąbelków']] },
 ];
-const build = (cat, id) => cat === 'nametag' ? makeNametag(id) : cat === 'cape' ? (() => { const c = makeCape(); c.fn = CAPES.find(x => x[0] === id)[2]; return c; })() : cat === 'wings' ? makeWings(id) : cat === 'hat' ? makeHat(id) : cat === 'pet' ? makePet(id) : cat === 'back' ? makeBack(id) : cat === 'aura' ? makeAura(id) : makeFx(id);
+const build = (cat, id) => cat === 'nametag' ? makeNametag(id) : cat === 'cape' ? (() => { const c = makeCape(); c.fn = CAPES.find(x => x[0] === id)[2]; return c; })() : cat === 'wings' ? makeWings(id) : cat === 'hat' ? makeHat(id) : cat === 'pet' ? makePet(id) : cat === 'back' ? makeBack(id) : cat === 'aura' ? makeAura(id) : cat === 'kill' ? makeKill(id) : makeFx(id);
 
 /* ---------------- scena ---------------- */
 function scene(canvasEl, w, h) {
@@ -1206,7 +1289,7 @@ const thumbCache = {};
 function thumb(cat, id) {
   const key = cat + ':' + id; if (thumbCache[key]) return thumbCache[key];
   const s = thumbR; wear(s, 'emote', null); Object.keys(s.worn).forEach(c => wear(s, c, null)); wear(s, cat, id);
-  const views = { cape: [[0, 16, -70], [0, 16, 0], PI], wings: [[22, 22, -86], [0, 20, 0], 0], hat: [[14, 32, 38], [0, 31, 0], 0], pet: [[30, 30, 26], [11, 26, -3], 0], back: [[-30, 26, -60], [0, 18, -4], 0], aura: [[0, 40, 72], [0, 8, 0], 0], fx: [[0, 20, 100], [0, 18, 0], .5], emote: [[0, 20, 92], [0, 18, 0], .45] };
+  const views = { cape: [[0, 16, -70], [0, 16, 0], PI], wings: [[22, 22, -86], [0, 20, 0], 0], hat: [[14, 32, 38], [0, 31, 0], 0], pet: [[30, 30, 26], [11, 26, -3], 0], back: [[-30, 26, -60], [0, 18, -4], 0], aura: [[0, 40, 72], [0, 8, 0], 0], fx: [[0, 20, 100], [0, 18, 0], .5], kill: [[0, 30, 110], [0, 24, 0], 0], emote: [[0, 20, 92], [0, 18, 0], .45] };
   const [p, l, ry] = views[cat]; s.cam.position.set(...p); s.cam.lookAt(...l); s.spin.rotation.y = ry;
   for (let i = 0; i < 40; i++) tick(s, (cat === 'emote' ? .35 : 1.3) + i * .016, 0);
   s.r.render(s.sc, s.cam);

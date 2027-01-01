@@ -58,9 +58,9 @@ public final class GuiController {
     /** Podzakładki „Wyglądu”. */
     private static final String[] LOOK_SUBS = {"Moduły", "Kosmetyki", "Niebo", "Celownik", "Widok"};
     private static final java.util.Set<String> COMBAT_IDS = new java.util.HashSet<>(java.util.Arrays.asList(
-            "cps", "keystrokes", "armor", "armorbar", "attack", "togglesprint", "effects", "items", "tntfuse", "mining"));
+            "cps", "keystrokes", "armor", "tooldur", "armorbar", "attack", "togglesprint", "effects", "items", "tntfuse", "mining"));
     private static final java.util.Set<String> LOOK_IDS = new java.util.HashSet<>(java.util.Arrays.asList(
-            "crosshair", "outline", "motionblur", "fullbright", "viewmodel", "voidicon", "watermark", "nametag", "itemphysics"));
+            "crosshair", "outline", "motionblur", "fullbright", "viewmodel", "voidicon", "watermark", "nametag", "itemphysics", "killfx"));
 
     private static boolean inTab(Module m, Tab t) {
         switch (t) {
@@ -327,6 +327,8 @@ public final class GuiController {
         ICONS.put("clock", new int[]{0b01110, 0b10101, 0b10111, 0b10001, 0b01110});
         ICONS.put("keystrokes", new int[]{0b01110, 0b01010, 0b11111, 0b10101, 0b11111});
         ICONS.put("armor", new int[]{0b11011, 0b11111, 0b11111, 0b01110, 0b01110});
+        ICONS.put("tooldur", new int[]{0b00111, 0b00011, 0b00101, 0b01000, 0b10000});
+        ICONS.put("killfx", new int[]{0b10101, 0b01110, 0b11111, 0b01110, 0b10101});
         ICONS.put("watermark", new int[]{0b00100, 0b11111, 0b01110, 0b01010, 0b10001});
         ICONS.put("togglesprint", new int[]{0b10100, 0b01010, 0b00101, 0b01010, 0b10100});
         ICONS.put("zoom", new int[]{0b11100, 0b10100, 0b11100, 0b00010, 0b00001});
@@ -752,6 +754,23 @@ public final class GuiController {
             }
             yy += 20;
             yy = settingToggle(g, mx, my, ix, yy, iw, "Ostrzeżenie poniżej 10%", Modules.ARMOR.warn, () -> { Modules.ARMOR.warn = !Modules.ARMOR.warn; Config.save(); });
+        }
+        if (m == Modules.TOOL) {
+            text(g, "Ostrzegaj poniżej", ix, yy + 2, MUTED, false);
+            yy += 12;
+            int pxl = ix;
+            for (int i = 0; i < Modules.ToolDurability.LEVELS.length; i++) {
+                final int idx = i;
+                String lbl = Modules.ToolDurability.LEVELS[i] + "%";
+                int pw = tw(g, lbl) + 12;
+                boolean on = Modules.TOOL.level == i;
+                round(g, pxl, yy, pxl + pw, yy + 14, 5, a(on ? 0xFFF3F0FA : 0x10FFFFFF));
+                text(g, lbl, pxl + 6, yy + 3, on ? 0xFF120E1C : MUTED, false);
+                hits.add(new Hit(pxl, yy, pxl + pw, yy + 14, () -> { Modules.TOOL.level = idx; Config.save(); }, null));
+                pxl += pw + 4;
+            }
+            yy += 20;
+            yy = settingToggle(g, mx, my, ix, yy, iw, "Dźwięk ostrzeżenia", Modules.TOOL.sound, () -> { Modules.TOOL.sound = !Modules.TOOL.sound; Config.save(); });
         }
         if (m == Modules.REPLAY) {
             int st = dev.oneonly.voidclient.core.Replay.state();
@@ -1926,7 +1945,7 @@ public final class GuiController {
         boolean emote = "emote".equals(cat);
         java.util.List<String[]> items = dev.oneonly.voidclient.core.cosmetic.CosmeticNames.list(cat);
         boolean nametag = "nametag".equals(cat);
-        String worn = emote ? null : "cape".equals(cat) ? Cosmetics.ownCape() : nametag ? Cosmetics.ownNametag() : Cosmetics.ownWorn(java.util.Arrays.asList(Cosmetics.CATS3D).indexOf(cat));
+        String worn = emote ? null : "cape".equals(cat) ? Cosmetics.ownCape() : nametag ? Cosmetics.ownNametag() : "kill".equals(cat) ? Cosmetics.ownKill() : Cosmetics.ownWorn(java.util.Arrays.asList(Cosmetics.CATS3D).indexOf(cat));
         int cellW = nametag ? 84 : 62, cellH = nametag ? 42 : 74, gap = 6;
         int cols = Math.max(1, (w + gap) / (cellW + gap));
         cellW = (w - gap * (cols - 1)) / cols;
@@ -1965,7 +1984,8 @@ public final class GuiController {
             hits.add(new Hit(cx, Math.max(cy, clipTop), cx + cellW, Math.min(cy + cellH, clipBottom), () -> {
                 if (emote) { dev.oneonly.voidclient.core.cosmetic.Emotes.play(VoidCore.game().selfUuid(), id); requestClose(); return; }
                 Cosmetics.setOwn(cat, id.equals(worn) ? null : id);
-            }, emote ? name + " – kliknij, żeby zagrać (zobacz siebie w F5)" : name + (on ? " – kliknij, żeby zdjąć" : " – kliknij, żeby założyć")));
+                if ("kill".equals(cat) && !id.equals(worn)) { dev.oneonly.voidclient.core.cosmetic.KillFx.preview(VoidCore.game(), id); requestClose(); }
+            }, emote ? name + " – kliknij, żeby zagrać (zobacz siebie w F5)" : "kill".equals(cat) ? name + (on ? " – kliknij, żeby zdjąć" : " – kliknij, żeby założyć i zobaczyć przed sobą") : name + (on ? " – kliknij, żeby zdjąć" : " – kliknij, żeby założyć")));
         }
         int rows = (items.size() + cols - 1) / cols;
         return top + rows * (cellH + gap) - y + 20;

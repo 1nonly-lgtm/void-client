@@ -158,6 +158,24 @@ public interface Game {
     /** Dźwięk z gry (np. "minecraft:block.note_block.bell") w miejscu gracza o tym UUID – słyszy go tylko ten klient. */
     default void playSoundAt(java.util.UUID player, String soundId, float volume, float pitch) {}
 
+    /** Gracz w świecie: pozycja, czy nie żyje, czy właśnie macha ręką. */
+    record PlayerState(java.util.UUID id, double x, double y, double z, boolean dead, boolean swinging) {}
+
+    /** Gracze w załadowanym świecie (łącznie z Tobą). */
+    default java.util.List<PlayerState> players() { return java.util.Collections.emptyList(); }
+
+    /** Gracz, którego ostatnio uderzyłeś (w ciągu ~3 s), albo null. */
+    default java.util.UUID lastHitPlayer() { return null; }
+
+    /** Dokładna pozycja i obrót gracza. */
+    default double px() { return x(); }
+    default double py() { return y(); }
+    default double pz() { return z(); }
+    default float yaw() { return 0; }
+
+    /** Cząsteczka Minecrafta widoczna tylko u Ciebie: end_rod, firework, portal, reverse_portal, soul, soul_fire, heart, … */
+    default void particle(String type, double x, double y, double z, double vx, double vy, double vz) {}
+
     /** Poziom głodu 0–20. */
     default int food() { return 20; }
     /** Zdrowie gracza (punkty, 20 = 10 serc) albo -1. */

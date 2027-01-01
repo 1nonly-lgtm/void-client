@@ -402,4 +402,54 @@ public final class MojangGame implements Game {
 
     @Override
     public java.util.UUID selfUuid() { return mc().player == null ? null : mc().player.getUUID(); }
+
+    @Override public double px() { return mc().player.getX(); }
+    @Override public double py() { return mc().player.getY(); }
+    @Override public double pz() { return mc().player.getZ(); }
+    @Override public float yaw() { return mc().player == null ? 0 : mc().player.getYRot(); }
+
+    @Override
+    public java.util.List<PlayerState> players() {
+        Minecraft mc = mc();
+        if (mc.level == null) return java.util.Collections.emptyList();
+        java.util.List<PlayerState> out = new java.util.ArrayList<>();
+        for (net.minecraft.client.player.AbstractClientPlayer p : mc.level.players())
+            out.add(new PlayerState(p.getUUID(), p.getX(), p.getY(), p.getZ(), p.isDeadOrDying(), p.swinging));
+        return out;
+    }
+
+    @Override
+    public java.util.UUID lastHitPlayer() {
+        LocalPlayer pl = mc().player;
+        if (pl == null) return null;
+        net.minecraft.world.entity.LivingEntity t = pl.getLastHurtMob();
+        if (!(t instanceof net.minecraft.world.entity.player.Player) || pl.tickCount - pl.getLastHurtMobTimestamp() > 60) return null;
+        return t.getUUID();
+    }
+
+    @Override
+    public void particle(String type, double x, double y, double z, double vx, double vy, double vz) {
+        Minecraft mc = mc();
+        if (mc.level == null) return;
+        net.minecraft.core.particles.ParticleOptions p = switch (type) {
+            case "end_rod" -> net.minecraft.core.particles.ParticleTypes.END_ROD;
+            case "firework" -> net.minecraft.core.particles.ParticleTypes.FIREWORK;
+            case "reverse_portal" -> net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL;
+            case "portal" -> net.minecraft.core.particles.ParticleTypes.PORTAL;
+            case "squid_ink" -> net.minecraft.core.particles.ParticleTypes.SQUID_INK;
+            case "soul" -> net.minecraft.core.particles.ParticleTypes.SOUL;
+            case "sculk_soul" -> net.minecraft.core.particles.ParticleTypes.SCULK_SOUL;
+            case "electric_spark" -> net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK;
+            case "crit" -> net.minecraft.core.particles.ParticleTypes.CRIT;
+            case "totem" -> net.minecraft.core.particles.ParticleTypes.TOTEM_OF_UNDYING;
+            case "heart" -> net.minecraft.core.particles.ParticleTypes.HEART;
+            case "witch" -> net.minecraft.core.particles.ParticleTypes.WITCH;
+            case "cherry" -> net.minecraft.core.particles.ParticleTypes.CHERRY_LEAVES;
+            case "soul_fire" -> net.minecraft.core.particles.ParticleTypes.SOUL_FIRE_FLAME;
+            case "snowflake" -> net.minecraft.core.particles.ParticleTypes.SNOWFLAKE;
+            case "enchant" -> net.minecraft.core.particles.ParticleTypes.ENCHANT;
+            default -> null;
+        };
+        if (p != null) mc.level.addParticle(p, x, y, z, vx, vy, vz);
+    }
 }

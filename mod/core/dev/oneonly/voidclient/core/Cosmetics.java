@@ -29,6 +29,9 @@ public final class Cosmetics {
     /** Własny krótki status nad głową (np. „AFK”). */
     private static final Map<UUID, String> STATUS = new ConcurrentHashMap<>();
     private static volatile String ownStatus;
+    /** Efekt zabójstwa (KillFx.IDS). */
+    private static final Map<UUID, String> KILLS = new ConcurrentHashMap<>();
+    private static volatile String ownKill;
     private static volatile String[] ownWorn = new String[CATS3D.length];
     /** Twoje pola koła emotek (24 = 3 strony po 8). */
     public static volatile String[] slots = defaultSlots();
@@ -47,6 +50,7 @@ public final class Cosmetics {
             ownCape = c == null ? null : valid(c.get("cape"));
             ownNametag = c == null ? null : style(c.get("nametag"));
             ownStatus = c == null ? null : cleanStatus(c.get("status"));
+            ownKill = c == null ? null : killId(c.get("kill"));
             String[] w = new String[CATS3D.length];
             for (int i = 0; i < CATS3D.length; i++) w[i] = c == null ? null : valid(c.get(CATS3D[i]));
             ownWorn = w;
@@ -70,6 +74,26 @@ public final class Cosmetics {
         String s = valid(e);
         return s != null && java.util.Arrays.asList(Nametag.STYLES).contains(s) ? s : null;
     }
+
+    private static String killId(JsonElement e) {
+        String s = valid(e);
+        return dev.oneonly.voidclient.core.cosmetic.KillFx.valid(s) ? s : null;
+    }
+
+    /** Efekt zabójstwa gracza albo null. */
+    public static String kill(UUID id) {
+        if (id == null) return null;
+        try {
+            if (id.equals(VoidCore.game().selfUuid())) {
+                if (!ownLoaded) loadOwn(VoidCore.game());
+                return ownKill;
+            }
+        } catch (Throwable ignored) {
+        }
+        return KILLS.get(id);
+    }
+
+    public static String ownKill() { return ownKill; }
 
     /** Styl nicku gracza (kosmetyk) albo null. */
     public static String nametag(UUID id) {
@@ -114,6 +138,8 @@ public final class Cosmetics {
 
     /** Dane z serwera: {cape, wings, hat, pet, fx, nametag, emoteSlots}. */
     public static void setRemote(UUID id, JsonObject data) {
+        String kl = data == null ? null : killId(data.get("kill"));
+        if (kl == null) KILLS.remove(id); else KILLS.put(id, kl);
         String stt = data == null ? null : cleanStatus(data.get("status"));
         if (stt == null) STATUS.remove(id); else STATUS.put(id, stt);
         String nt = data == null ? null : style(data.get("nametag"));
@@ -148,6 +174,7 @@ public final class Cosmetics {
         if (!ownLoaded) loadOwn(VoidCore.game());
         if ("cape".equals(cat)) ownCape = id;
         else if ("nametag".equals(cat)) ownNametag = id;
+        else if ("kill".equals(cat)) ownKill = id;
         else for (int i = 0; i < CATS3D.length; i++) if (CATS3D[i].equals(cat)) { String[] w = ownWorn.clone(); w[i] = id; ownWorn = w; }
         saveOwn();
     }
@@ -173,6 +200,7 @@ public final class Cosmetics {
         c.addProperty("cape", ownCape);
         c.addProperty("nametag", ownNametag);
         c.addProperty("status", ownStatus);
+        c.addProperty("kill", ownKill);
         for (int i = 0; i < CATS3D.length; i++) c.addProperty(CATS3D[i], ownWorn[i]);
         return c;
     }
