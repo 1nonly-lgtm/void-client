@@ -28,6 +28,8 @@ subprojects {
     def items = (mc in ['1.20.1', '1.20.4']) ? 'nbt' : 'comp'
     // kosmetyki 3D i emotki: a – 1.20.x, b – 1.21.1, c – 1.21.4–1.21.8 (stan renderu), d – 1.21.9+ (kolejka renderu)
     def cos = mc.startsWith('1.20') ? 'a' : mc == '1.21.1' ? 'b' : mc == '1.21.10' ? 'd' : mc == '1.21.11' ? 'e' : 'c'
+    // dodawanie bytów po stronie klienta: 1.20.1 – addEntity(id, e), później – addEntity(e)
+    def corpse = mc == '1.20.1' ? 'a' : 'b'
     def cosDirs = (cos in ['d', 'e']) ? ["${rootDir}/cos-${cos}", "${rootDir}/cos-q"] : ["${rootDir}/cos-${cos}"]
 
     def yarnVersion = fetchJson("https://meta.fabricmc.net/v2/versions/yarn/${mc}")[0].version
@@ -42,7 +44,7 @@ subprojects {
 
     sourceSets {
         main {
-            java { srcDirs = ["${rootDir}/../core", "${rootDir}/common", "${rootDir}/fam-${fam}", "${rootDir}/render-${render}", "${rootDir}/items-${items}"] + cosDirs }
+            java { srcDirs = ["${rootDir}/../core", "${rootDir}/common", "${rootDir}/fam-${fam}", "${rootDir}/render-${render}", "${rootDir}/items-${items}", "${rootDir}/corpse-${corpse}"] + cosDirs }
             resources { srcDirs = ["${rootDir}/template", "${rootDir}/../resources"] }
         }
     }

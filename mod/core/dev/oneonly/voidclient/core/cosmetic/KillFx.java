@@ -24,7 +24,9 @@ import java.util.UUID;
 public final class KillFx {
     private KillFx() {}
 
-    public static final String[] IDS = {"gwiezdny", "pustka", "duch", "piorun", "totem", "serca", "oko", "platki", "plomien", "fajerwerk", "lod", "runy"};
+    public static final String[] IDS = {"czarna_dziura", "zapadnia", "wniebowstapienie", "porazenie", "gwiezdny", "pustka", "duch", "piorun", "totem", "serca", "oko", "platki", "plomien", "fajerwerk", "lod", "runy"};
+    /** Efekty z animacją ciała i ich długość w tickach. */
+    private static final java.util.Map<String, Integer> ANIM = java.util.Map.of("czarna_dziura", 84, "zapadnia", 70, "wniebowstapienie", 80, "porazenie", 52);
 
     public static boolean valid(String id) {
         if (id == null) return false;
@@ -33,8 +35,9 @@ public final class KillFx {
     }
 
     private static final class Active {
-        final String id; final double x, y, z; final float yaw; int age;
+        final String id; final double x, y, z; final float yaw; int age; int corpse = -1; UUID victim; float spin;
         Active(String id, double x, double y, double z, float yaw) { this.id = id; this.x = x; this.y = y; this.z = z; this.yaw = yaw; }
+        int life() { return ANIM.getOrDefault(id, 40); }
     }
 
     private static final List<Active> ACTIVE = new ArrayList<>();
@@ -47,7 +50,9 @@ public final class KillFx {
     public static void preview(Game g, String id) {
         if (!valid(id) || !g.hasPlayer()) return;
         double yawR = Math.toRadians(g.yaw());
-        ACTIVE.add(new Active(id, g.px() - Math.sin(yawR) * 3, g.py(), g.pz() + Math.cos(yawR) * 3, g.yaw()));
+        Active a = new Active(id, g.px() - Math.sin(yawR) * 3, g.py(), g.pz() + Math.cos(yawR) * 3, g.yaw());
+        a.victim = g.selfUuid(); // podgląd: kopia Twojej postaci
+        ACTIVE.add(a);
     }
 
     public static void tick(Game g) {
@@ -67,10 +72,10 @@ public final class KillFx {
         SWING.keySet().retainAll(seen);
         for (Iterator<Active> it = ACTIVE.iterator(); it.hasNext(); ) {
             Active a = it.next();
-            try { play(g, a); } catch (Throwable ignored) {}
-            if (++a.age > 40) it.remove();
+            try { if (ANIM.containsKey(a.id)) anim(g, a); else play(g, a); } catch (Throwable ignored) {}
+            if (++a.age > a.life()) { if (a.corpse >= 0) try { g.corpseRemove(a.corpse); } catch (Throwable ignored) {} it.remove(); }
         }
-        while (ACTIVE.size() > 12) ACTIVE.remove(0);
+        while (ACTIVE.size() > 12) { Active old = ACTIVE.remove(0); if (old.corpse >= 0) try { g.corpseRemove(old.corpse); } catch (Throwable ignored) {} }
     }
 
     private static void onDeath(Game g, Game.PlayerState victim, List<Game.PlayerState> ps, UUID self) {
@@ -89,7 +94,9 @@ public final class KillFx {
         if (killer == null) return;
         String fx = Cosmetics.kill(killer);
         if (fx == null) return;
-        ACTIVE.add(new Active(fx, victim.x(), victim.y(), victim.z(), g.yaw()));
+        Active a = new Active(fx, victim.x(), victim.y(), victim.z(), g.yaw());
+        a.victim = victim.id();
+        ACTIVE.add(a);
     }
 
     private static double rn() { return R.nextDouble() * 2 - 1; }
@@ -147,6 +154,58 @@ public final class KillFx {
             case "runy" -> { // runy zbiegają się do pokonanego
                 if (t < 16) for (int i = 0; i < 6; i++) { double an = R.nextDouble() * Math.PI * 2; g.particle("enchant", x, y + 1.6, z, Math.cos(an) * 2.2, R.nextDouble() * 1.2 - .2, Math.sin(an) * 2.2); }
                 if (t == 0) for (int i = 0; i < 24; i++) { double an = i / 24.0 * Math.PI * 2; g.particle("end_rod", x + Math.cos(an) * 1.2, y + .1, z + Math.sin(an) * 1.2, 0, .015, 0); }
+            }
+            default -> {}
+        }
+    }
+
+    private static double ease(double u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }
+
+    /** Efekty z animacją ciała: kopia ciała leży, a potem się porusza (wspólne z podglądem w launcherze). */
+    private static void anim(Game g, Active a) {
+        int t = a.age;
+        double x = a.x, y = a.y, z = a.z;
+        if (t == 0 && a.victim != null) a.corpse = g.corpseSpawn(a.victim, x, y, z, a.yaw);
+        switch (a.id) {
+            case "czarna_dziura" -> {
+                double hy = y + 4.2;
+                if (t >= 14 && t < 74) { // dziura rośnie i wiruje
+                    double grow = ease((t - 14) / 20.0), r = .3 + grow * 1.3;
+                    for (int i = 0; i < 10; i++) { double an = t * .35 + i / 10.0 * Math.PI * 2; g.particle("reverse_portal", x + Math.cos(an) * r, hy + Math.sin(an * 2) * .06, z + Math.sin(an) * r, -Math.cos(an) * .02, 0, -Math.sin(an) * .02); }
+                    for (int i = 0; i < 6; i++) { double an = -t * .5 + i / 6.0 * Math.PI * 2; g.particle("end_rod", x + Math.cos(an) * r * 1.35, hy, z + Math.sin(an) * r * 1.35, 0, 0, 0); }
+                    for (int i = 0; i < 3; i++) g.particle("squid_ink", x + rn() * r * .45, hy + rn() * .2, z + rn() * r * .45, 0, 0, 0);
+                }
+                double lift = ease((t - 30) / 40.0);
+                a.spin += (float) (4 + lift * 30);
+                double cy = y + lift * 3.7;
+                if (t >= 30 && t < 70) { for (int i = 0; i < 3; i++) g.particle("portal", x + rn() * .5, cy + .3, z + rn() * .5, rn() * .1, .25, rn() * .1); }
+                if (a.corpse >= 0) g.corpseMove(a.corpse, x + Math.sin(t * .3) * .05 * lift, cy, z, a.yaw + a.spin);
+                if (t == 70) { if (a.corpse >= 0) { g.corpseRemove(a.corpse); a.corpse = -1; } for (int i = 0; i < 50; i++) { double[] v = dir(); g.particle(i % 3 == 0 ? "end_rod" : "reverse_portal", x, hy, z, v[0] * .3, v[1] * .3, v[2] * .3); } }
+            }
+            case "zapadnia" -> {
+                if (t >= 8 && t < 62) { double r = .4 + ease((t - 8) / 14.0) * 1.1; for (int i = 0; i < 12; i++) { double an = t * .3 + i / 12.0 * Math.PI * 2; g.particle(i % 2 == 0 ? "witch" : "portal", x + Math.cos(an) * r, y + .05, z + Math.sin(an) * r, 0, .02, 0); } g.particle("squid_ink", x + rn() * .6, y + .05, z + rn() * .6, 0, 0, 0); }
+                double sink = ease((t - 24) / 34.0);
+                a.spin += (float) (sink * 12);
+                if (a.corpse >= 0) g.corpseMove(a.corpse, x, y - sink * 2.2, z, a.yaw + a.spin);
+                if (t == 60) { if (a.corpse >= 0) { g.corpseRemove(a.corpse); a.corpse = -1; } for (int i = 0; i < 30; i++) g.particle("reverse_portal", x + rn() * .8, y + .1, z + rn() * .8, 0, .25 + R.nextDouble() * .2, 0); }
+            }
+            case "wniebowstapienie" -> {
+                if (t >= 16 && t < 72) { for (int i = 0; i < 4; i++) { double an = R.nextDouble() * Math.PI * 2, r = R.nextDouble() * .7; g.particle("end_rod", x + Math.cos(an) * r, y + R.nextDouble() * 7, z + Math.sin(an) * r, 0, .02, 0); } }
+                double up = ease((t - 24) / 48.0);
+                a.spin += (float) (1.5 + up * 3);
+                if (a.corpse >= 0) g.corpseMove(a.corpse, x, y + up * 5, z, a.yaw + a.spin);
+                if (t % 4 == 0 && t > 24 && t < 72) g.particle("firework", x + rn() * .4, y + up * 5 + .4, z + rn() * .4, 0, -.05, 0);
+                if (t == 72) { if (a.corpse >= 0) { g.corpseRemove(a.corpse); a.corpse = -1; } for (int i = 0; i < 46; i++) { double[] v = dir(); g.particle("end_rod", x, y + 5.3, z, v[0] * .25, v[1] * .25, v[2] * .25); } }
+            }
+            case "porazenie" -> {
+                if (t == 0) g.lightning(x, y, z);
+                if (t >= 6 && t < 44) {
+                    for (int i = 0; i < 3; i++) g.particle("electric_spark", x + rn() * .9, y + .2 + R.nextDouble() * .4, z + rn() * .9, 0, 0, 0);
+                    if (t % 3 == 0) g.particle("squid_ink", x + rn() * .5, y + .3, z + rn() * .5, 0, .05, 0);
+                }
+                float jit = t >= 6 && t < 44 && t % 2 == 0 ? (float) (rn() * 9) : 0;
+                if (a.corpse >= 0) g.corpseMove(a.corpse, x, y + (t >= 6 && t < 44 && t % 4 == 0 ? .05 : 0), z, a.yaw + jit);
+                if (t == 44) { if (a.corpse >= 0) { g.corpseRemove(a.corpse); a.corpse = -1; } for (int i = 0; i < 24; i++) g.particle("crit", x + rn() * .5, y + .3, z + rn() * .5, rn() * .2, .2, rn() * .2); }
             }
             default -> {}
         }

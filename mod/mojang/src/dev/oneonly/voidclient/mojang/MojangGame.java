@@ -427,6 +427,65 @@ public final class MojangGame implements Game {
         return t.getUUID();
     }
 
+    /** Kopia ciała (efekty zabójstwa): skin od pokonanego, ale własne UUID, żeby nie zablokować jego odrodzenia. */
+    static final class Corpse extends net.minecraft.client.player.RemotePlayer {
+        private final PlayerInfo src;
+
+        Corpse(net.minecraft.client.multiplayer.ClientLevel w, com.mojang.authlib.GameProfile p, PlayerInfo src) { super(w, p); this.src = src; }
+
+        @Override protected PlayerInfo getPlayerInfo() { return src; }
+    }
+
+    private final java.util.Map<Integer, net.minecraft.world.entity.Entity> corpses = new java.util.HashMap<>();
+    private int corpseNext = 1;
+
+    @Override
+    public int corpseSpawn(java.util.UUID victim, double x, double y, double z, float yaw) {
+        Minecraft mc = mc();
+        if (mc.level == null || mc.getConnection() == null) return -1;
+        PlayerInfo e = mc.getConnection().getPlayerInfo(victim);
+        if (e == null) return -1;
+        net.minecraft.world.entity.player.Player who = mc.level.getPlayerByUUID(victim);
+        String name = who == null ? "" : who.getName().getString();
+        Corpse c = new Corpse(mc.level, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), name == null ? "" : name), e);
+        int id = corpseNext++;
+        c.setId(-2000000 - id);
+        c.snapTo(x, y, z, yaw, 0);
+        c.setYBodyRot(yaw);
+        c.setYHeadRot(yaw);
+        c.setHealth(0);
+        mc.level.addEntity(c);
+        corpses.put(id, c);
+        return id;
+    }
+
+    @Override
+    public void corpseMove(int handle, double x, double y, double z, float bodyYaw) {
+        net.minecraft.world.entity.Entity c = corpses.get(handle);
+        if (!(c instanceof Corpse p)) return;
+        p.setPos(x, y, z);
+        p.setYBodyRot(bodyYaw);
+        p.setYHeadRot(bodyYaw);
+        p.setYRot(bodyYaw);
+    }
+
+    @Override
+    public void corpseRemove(int handle) {
+        net.minecraft.world.entity.Entity c = corpses.remove(handle);
+        if (c != null) c.discard();
+    }
+
+    @Override
+    public void lightning(double x, double y, double z) {
+        Minecraft mc = mc();
+        if (mc.level == null) return;
+        net.minecraft.world.entity.LightningBolt b = new net.minecraft.world.entity.LightningBolt(net.minecraft.world.entity.EntityType.LIGHTNING_BOLT, mc.level);
+        b.setVisualOnly(true);
+        b.setId(-3000000 - (corpseNext++));
+        b.snapTo(x, y, z, 0, 0);
+        mc.level.addEntity(b);
+    }
+
     @Override
     public void particle(String type, double x, double y, double z, double vx, double vy, double vz) {
         Minecraft mc = mc();

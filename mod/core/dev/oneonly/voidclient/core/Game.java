@@ -176,6 +176,16 @@ public interface Game {
     /** Cząsteczka Minecrafta widoczna tylko u Ciebie: end_rod, firework, portal, reverse_portal, soul, soul_fire, heart, … */
     default void particle(String type, double x, double y, double z, double vx, double vy, double vz) {}
 
+    /** Kopia ciała pokonanego gracza tylko u Ciebie (efekty zabójstwa z animacją): leży jak po śmierci. Zwraca uchwyt albo -1. */
+    default int corpseSpawn(java.util.UUID victim, double x, double y, double z, float yaw) { return -1; }
+
+    default void corpseMove(int handle, double x, double y, double z, float bodyYaw) {}
+
+    default void corpseRemove(int handle) {}
+
+    /** Piorun tylko u Ciebie (bez ognia i obrażeń). */
+    default void lightning(double x, double y, double z) {}
+
     /** Poziom głodu 0–20. */
     default int food() { return 20; }
     /** Zdrowie gracza (punkty, 20 = 10 serc) albo -1. */
