@@ -14,6 +14,28 @@ const fpx = (ch, x, y, ox, oy) => { const b = F35[ch]; if (!b) return false; con
 const W3 = 2.0944;
 const CAPES = [
 
+ ['smocze_oko', 'Smocze Oko', (x, y, t) => {
+   // mgławica w tle z mrugającymi gwiazdami
+   const n = HSH(x, y, 41), tw = Math.sin(t * W3 * 2 + n * 20);
+   let bg = hsl(250 + n * 40, 55, 7 + n * 7 + Math.max(0, Math.sin(x * .9 + y * .5 + t * W3)) * 5);
+   if (n > .9 && tw > .3 && (y < 2 || y > 13)) bg = hsl(230, 80, 80);
+   // V nad okiem (znak Void)
+   if ((y === 2 && (x === 0 || x === 9)) || (y === 3 && (x === 1 || x === 8)) || (y === 4 && (x === 2 || x === 7)) || (y === 5 && (x === 3 || x === 6)) || (y === 6 && (x === 4 || x === 5))) return hsl(235, 90, 72 + Math.sin(t * W3) * 8);
+   // oko: mrugnięcie raz na pętlę, źrenica rozgląda się lewo–środek–prawo
+   const ph = t % 3, blink = ph > 2.35 && ph < 2.6;
+   const EY = 10, rows = { 8: [2, 7], 9: [1, 8], 10: [0, 9], 11: [1, 8], 12: [2, 7] };
+   if (blink) { if (y === EY) return hsl(245, 60, 62); return bg; }
+   const r = rows[y];
+   if (!r || x < r[0] || x > r[1]) return bg;
+   if (x === r[0] || x === r[1] || y === 8 || y === 12) return hsl(245, 60, 62); // powieka
+   const look = ph < .9 ? 0 : ph < 1.6 ? -1 : ph < 2.2 ? 1 : 0;
+   const px = 4 + look, px2 = 5 + look;
+   if (x === px && y >= 9 && y <= 11) return hsl(260, 60, 3); // pionowa źrenica
+   if (x === px2 && y === 10) return hsl(260, 60, 6);
+   if (x === 2 + look && y === 9) return hsl(0, 0, 96); // odblask
+   const d = Math.hypot(x - 4.5 - look, (y - 10) * 1.6);
+   return hsl(228 + d * 11 + HSH(x, y, 17) * 24, 85, 66 - d * 7 + Math.sin(t * W3 * 2 + x) * 4); // tęczówka z mgławicą
+ }],
  // ── memiczne peleryny (pętla 3 s) ──
  ['gg', 'GG', (x, y, t) => { const by = 5 + Math.round(Math.sin(t * W3 * 2)); if (fpx('G', x, y, 1, by) || fpx('G', x, y, 6, by)) return hsl((t * 120 + x * 20) % 360, 90, 62); return hsl(265, 50, 10 + HSH(x, y, 3) * 4); }],
  ['xd', 'XD', (x, y, t) => { const sh = Math.round(Math.sin(t * W3 * 6)); if (fpx('X', x, y, 1 + sh, 3) || fpx('D', x, y, 6 + sh, 3)) return hsl(48, 100, 60); const tear = (x === 2 || x === 7) && y === 9 + Math.floor((t * 10 / 3 * 2) % 5); if (tear) return hsl(200, 90, 70); return hsl(45, 95, 30 + y); }],
